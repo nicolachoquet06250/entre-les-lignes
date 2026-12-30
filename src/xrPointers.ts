@@ -1,0 +1,83 @@
+import { Ray } from '@babylonjs/core/Culling/ray.js'
+import { Vector3, Quaternion } from '@babylonjs/core/Maths/math.vector.js'
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js'
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js'
+import type { Scene } from '@babylonjs/core/scene.js'
+import type { WebXRSessionManager } from '@babylonjs/core/XR/webXRSessionManager.js'
+
+function pointer(scene:Scene){
+  const beam=CreateCylinder('Rayon VR',{height:1,diameter:.003,tessellation:8},scene)
+  const dot=CreateSphere('Cible VR',{diameter:.014,segments:6},scene)
+  const mat=new StandardMaterial('Visée VR',scene)
+  mat.disableLighting=true
+  beam.material=dot.material=mat
+  beam.isPickable=dot.isPickable=false
+  beam.rotationQuaternion=new Quaternion()
+  return {
+    show(ray:Ray,distance:number,active:boolean){
+      if(active)mat.emissiveColor.set(.2,1,.6)
+      else mat.emissiveColor.set(1,.8,.4)
+      beam.scaling.y=distance
+      Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly,ray.direction,beam.rotationQuaternion!)
+      ray.direction.scaleToRef(distance/2,beam.position).addInPlace(ray.origin)
+      ray.direction.scaleToRef(distance,dot.position).addInPlace(ray.origin)
+      dot.isVisible=beam.isVisible=true
+    },
+    hide(){dot.isVisible=beam.isVisible=false},
+    dispose(){beam.dispose();dot.dispose();mat.dispose()}
+  }
+}
+
+// Read the session's current sources, including controllers already present
+// at startup. Native selectstart works without a vendor gamepad profile.
+export function connectPointers(scene:Scene,manager:WebXRSessionManager,send:(action:string)=>void){
+  const pointers=new Map<XRInputSource,ReturnType<typeof pointer>>()
+  const ray=new Ray(Vector3.Zero(),Vector3.Zero())
+  function aim(frame:XRFrame,source:XRInputSource){
+    const pose=frame.getPose(source.targetRaySpace,manager.referenceSpace)
+    if(!pose)return
+    // WebXR points along local -Z. Reflect world Z for this left-handed scene.
+    const m=pose.transform.matrix
+    ray.origin.set(m[12],m[13],-m[14]).scaleInPlace(manager.worldScalingFactor)
+    ray.direction.set(-m[8],-m[9],m[10]).normalize()
+    return scene.pickWithRay(ray,mesh=>mesh.isPickable && mesh.isVisible && mesh.isEnabled() && !!mesh.metadata?.action)
+  }
+  function select(event:XRInputSourceEvent){
+    const action=aim(event.frame,event.inputSource)?.pickedMesh?.metadata?.action
+    if(action)send(action)
+  }
+  let session:XRSession|undefined
+  function clear(){
+    session?.removeEventListener('selectstart',select)
+    session=undefined
+    pointers.forEach(p=>p.dispose())
+    pointers.clear()
+  }
+  const start=manager.onXRSessionInit.add(s=>{
+    clear()
+    session=s
+    s.addEventListener('selectstart',select)
+  })
+  const end=manager.onXRSessionEnded.add(clear)
+  const update=manager.onXRFrameObservable.add(frame=>{
+    if(!session)return
+    const sources=Array.from(session.inputSources)
+    for(const [source,p] of pointers){
+      if(!sources.includes(source)){p.dispose();pointers.delete(source)}
+    }
+    for(const source of sources){
+      let p=pointers.get(source)
+      if(!p){p=pointer(scene);pointers.set(source,p)}
+      const pick=aim(frame,source)
+      if(!pick){p.hide();continue}
+      p.show(ray,pick.hit?pick.distance:1.5,pick.hit)
+    }
+  })
+  return ()=>{
+    clear()
+    start.remove()
+    end.remove()
+    update.remove()
+  }
+}

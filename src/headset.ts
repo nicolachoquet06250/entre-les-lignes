@@ -2,7 +2,7 @@ import { WebXRDefaultExperience } from '@babylonjs/core/XR/webXRDefaultExperienc
 import { WebXRState } from '@babylonjs/core/XR/webXRTypes'
 import '@babylonjs/core/XR/webXRManagedOutputCanvas'
 import '@babylonjs/core/XR/motionController/webXRGenericMotionController'
-import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents'
+import { connectPointers } from './xrPointers'
 import type { Scene } from '@babylonjs/core/scene'
 import { Model, button, V } from './model'
 import { pages, chapters, clients } from './chapters'
@@ -13,13 +13,8 @@ export class Headset {
   private xr?:WebXRDefaultExperience
   private panel?:Model
   private height=1.55
-  constructor(private scene:Scene,private s:State,private send:(a:string)=>void,private recenter:()=>void) {
-    scene.onPointerObservable.add(info=>{
-      if(!s.xr||s.busy||info.type!==PointerEventTypes.POINTERPICK) return
-      const picked=info.pickInfo?.pickedMesh?.metadata?.action
-      if(picked) send(picked)
-    })
-  }
+  private disconnect?:()=>void
+  constructor(private scene:Scene,private s:State,private send:(a:string)=>void,private recenter:()=>void) {}
   async prepare(){
     if(!navigator.xr||!window.isSecureContext)return
     try {
@@ -27,9 +22,12 @@ export class Headset {
       this.xr=await WebXRDefaultExperience.CreateAsync(this.scene,{
         disableDefaultUI:true,disableNearInteraction:true,disableTeleportation:true,disableHandTracking:true,
         inputOptions:{doNotLoadControllerMeshes:true,disableOnlineControllerRepository:true},
-        pointerSelectionOptions:{enablePointerSelectionOnAllControllers:true}
+        disablePointerSelection:true
       })
       if(!this.xr.renderTarget)return
+      this.disconnect=connectPointers(this.scene,this.xr.baseExperience.sessionManager,action=>{
+        if(this.s.xr&&!this.s.busy)this.send(action)
+      })
       this.xr.baseExperience.onStateChangedObservable.add(status=>{
         if(status===WebXRState.IN_XR||status===WebXRState.NOT_IN_XR){
           this.s.xr=status===WebXRState.IN_XR
@@ -90,5 +88,5 @@ export class Headset {
   eye(){
     return this.height
   }
-  dispose(){this.panel?.dispose()}
+  dispose(){this.disconnect?.();this.panel?.dispose();this.xr?.dispose()}
 }
