@@ -1,0 +1,243 @@
+import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
+import { Color3 } from '@babylonjs/core/Maths/math.color'
+import type { Scene } from '@babylonjs/core/scene'
+import type { Chapter } from './chapters'
+
+export type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number) => void
+export const ink = '#123b3e'
+export const green = '#1c645e'
+export const gold = '#ad773b'
+export const paper = '#fff6db'
+export const sans = (n: number) => '600 '+n+'px Inter, Arial'
+export const serif = (n: number, italic = false) => (italic ? 'italic ' : '')+'500 '+n+'px "EB Garamond", Georgia'
+export function random(seed: number) {
+  return () => ((seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 4294967296)
+}
+
+export function paint(scene: Scene, name: string, w: number, h: number, draw: Paint, unlit = true, alpha = false) {
+  const tx = new DynamicTexture(name, {width:w, height:h}, scene, true)
+  const c = tx.getContext() as CanvasRenderingContext2D
+  c.save()
+  draw(c,w,h)
+  c.restore()
+  tx.hasAlpha = alpha
+  tx.anisotropicFilteringLevel = 8
+  tx.update()
+  const mat = new StandardMaterial(name,scene)
+  mat.diffuseTexture = tx
+  mat.specularColor = Color3.Black()
+  mat.disableLighting = unlit
+  if (unlit) mat.emissiveColor = Color3.White()
+  if (alpha) mat.useAlphaFromDiffuseTexture = true
+  return mat
+}
+
+export function wrap(c: CanvasRenderingContext2D, words: string, x: number, y: number, max: number, line: number) {
+  let text = ''
+  for (const word of words.split(' ')) {
+    const next = text ? text+' '+word : word
+    if (text && c.measureText(next).width > max) {
+      c.fillText(text,x,y,max)
+      y += line
+      text = word
+    } else text = next
+  }
+  c.fillText(text,x,y,max)
+  return y + line
+}
+
+function stroke(c: CanvasRenderingContext2D, points: number[][], color: string, width = 3) {
+  c.beginPath()
+  points.forEach(([x,y],i) => i ? c.lineTo(x,y) : c.moveTo(x,y))
+  c.strokeStyle = color
+  c.lineWidth = width
+  c.stroke()
+}
+
+function ornament(c: CanvasRenderingContext2D, x: number, y: number, size: number, color: string) {
+  c.save()
+  c.translate(x,y)
+  c.fillStyle=color
+  c.beginPath()
+  for (let i=0;i<8;i++) {
+    const a = i*Math.PI/4, r = size*(i%2 ? .28 : 1)
+    c.lineTo(Math.cos(a)*r, Math.sin(a)*r)
+  }
+  c.closePath()
+  c.fill()
+  c.restore()
+}
+
+// Line engraving of the bay, printed along the lower margin and on the cloth cover.
+function coastline(c: CanvasRenderingContext2D, y: number, color: string) {
+  const rng = random(83)
+  c.save()
+  c.translate(0,y)
+  c.lineJoin = 'round'
+  for (let n=0;n<3;n++) {
+    const pts = Array.from({length:101},(_,i) => [110+8*i, Math.min(20, -40+18*n+Math.sin(i*.1)*34+Math.sin(i*.26)*10+rng()*6)])
+    stroke(c,pts,color,2)
+  }
+  stroke(c,[[110,24],[910,24]],color)
+  for(let i=0;i<60;i++) {
+    const x=120+rng()*720,h=34+rng()*85
+    stroke(c,[[x,h],[x+8+rng()*58,h-.6]],color,2)
+  }
+  for(const [x,s] of [[420,.7],[520,1.1],[640,.45]]) {
+    c.save()
+    c.translate(x,66)
+    c.scale(s,s)
+    stroke(c,[[-44,0],[46,0],[31,12],[-32,12],[-44,0]],color,3)
+    stroke(c,[[-2,-5],[-2,-112],[-34,-9],[-2,-5],[36,-11],[4,-88],[4,0]],color,3)
+    c.restore()
+  }
+  c.fillStyle=color
+  for (const [x,h] of [[150,144],[183,98],[825,105],[872,163],[901,94]]) {
+    c.beginPath()
+    c.moveTo(x-3,75)
+    c.bezierCurveTo(x-24,72, x-10,74-h, x,74-h)
+    c.bezierCurveTo(x+10,74-h, x+24,72, x+3,75)
+    c.fill()
+    c.fillRect(x-2,70,4,32)
+  }
+  c.restore()
+}
+
+export const cover: Paint = (c,w,h) => {
+  const rng=random(12)
+  c.fillStyle=ink
+  c.fillRect(0,0,w,h)
+  for(let i=0;i<24000;i++){
+    c.fillStyle=rng()>.5?'#0001':'#fff1'
+    c.fillRect(rng()*w,rng()*h,2,2)
+  }
+  c.fillStyle='#ffdc96'
+  c.strokeStyle=c.fillStyle
+  c.lineWidth=4
+  c.strokeRect(54,50,w-108,h-100)
+  c.lineWidth=1.5
+  c.strokeRect(66,62,w-132,h-124)
+  c.textAlign='center'
+  c.font=sans(32)
+  c.fillText('N I C O L A S    C H O Q U E T',w/2,190)
+  ornament(c,w/2,320,58,'#ffdc96')
+  c.font=serif(156)
+  c.fillText('Entre les',w/2,552)
+  c.font=serif(194,true)
+  c.fillText('lignes',w/2,726)
+  coastline(c,949,'#edc586')
+  c.font=sans(26)
+  c.fillText('P O R T F O L I O    E N    R E L I E F',w/2,1180)
+}
+
+export function leaf(chapter: Chapter, index: number, left: boolean): Paint {
+  return (c,w,h) => {
+    const rng = random(823)
+    const gradient=c.createLinearGradient(0,0,0,h)
+    gradient.addColorStop(0,'#fffcf0')
+    gradient.addColorStop(1,'#fbedd1')
+    c.fillStyle=gradient
+    c.fillRect(0,0,w,h)
+    for (let i=0;i<22000;i++) {
+      c.fillStyle=rng()>.4?'#9161260b':'#ffffff53'
+      c.fillRect(rng()*w,rng()*h,rng()*4+1,1+rng()*2)
+    }
+    const edge=c.createLinearGradient(left?w:0,0,left?0:w,0)
+    edge.addColorStop(0,'#47200373')
+    edge.addColorStop(.025,'#613c1942')
+    edge.addColorStop(.125,'#58340e03')
+    edge.addColorStop(.91,'#683c1002')
+    edge.addColorStop(1,'#a962181f')
+    c.fillStyle=edge
+    c.fillRect(0,0,w,h)
+    c.fillStyle=gold
+    c.font=sans(27)
+    const no = String(index<8?index:5).padStart(2,'0') + (index>=8?'.'+(index-7):'')
+    if(left) {
+      ornament(c,122,135,27,gold)
+      c.fillText(index ? 'C H A P I T R E    '+no : 'P R O L O G U E',172,145)
+      stroke(c,[[550,135],[890,135]],'#c3995b',2)
+      c.fillStyle=ink
+      if(!index){
+        c.font=serif(171)
+        c.fillText('Nicolas',97,354)
+        c.font=serif(172,true)
+        c.fillText('Choquet',100,510)
+      } else {
+        c.fillStyle=chapter.color
+        c.font=serif(138)
+        c.fillText(chapter.title,94,371,818)
+        c.font=serif(63,true)
+        c.fillStyle=ink
+        c.fillText(chapter.date,110,488,810)
+      }
+      c.fillStyle=green
+      c.font=sans(43)
+      c.fillText(chapter.role,110,635,800)
+      stroke(c,[[110,688],[245,688]],gold,5)
+      c.fillStyle='#253e3b'
+      c.font='400 41px Inter, Arial'
+      wrap(c,chapter.story,110,778,785,59)
+      if(!index) {
+        coastline(c,1092,'#947543')
+      } else {
+        c.font=sans(32)
+        c.fillStyle=chapter.color
+        c.fillText(chapter.skills.join('  /  '),110,1180,800)
+      }
+    } else {
+      c.textAlign='center'
+      c.font=sans(28)
+      c.fillStyle='#847457'
+      c.fillText(index ? chapter.short.toUpperCase() : 'S O P H I A - A N T I P O L I S',w/2,106,800)
+      c.strokeStyle='#c6a674'
+      c.lineWidth=2
+      c.strokeRect(75,172,w-150,h-432)
+      for (let i=0;i<15;i++) {
+        const p=89+i*60
+        stroke(c,[[p,173],[p,h-260]],'#c5975f47',1)
+        stroke(c,[[76,185+i*58],[w-76,185+i*58]],'#c5975f47',1)
+      }
+      ornament(c,140,1140,20,gold)
+      ornament(c,884,1140,20,gold)
+      c.fillStyle=ink
+      c.font=serif(63,true)
+      c.fillText(index ? chapter.mission : 'Mon atelier',w/2,1160,685)
+    }
+    c.textAlign='center'
+    c.font=serif(33)
+    c.fillStyle=gold
+    c.fillText('—   '+(index*2+(left?1:2))+'   —',w/2,h-48)
+  }
+}
+
+export const oak: Paint = (c,w,h) => {
+  const rng=random(19)
+  c.fillStyle='#bd804d'
+  c.fillRect(0,0,w,h)
+  for(let i=0;i<8;i++){
+    const y=h*i/8
+    c.fillStyle=['#ce9462','#c68c57','#c88f5c','#d49a67'][i%4]
+    c.fillRect(0,y,w,h/8)
+    c.fillStyle='#8c543c'
+    c.fillRect(0,y,w,2)
+    c.fillStyle='#f8c188'
+    c.fillRect(0,y+2,w,1.5)
+  }
+  for(let i=0;i<3800;i++){
+    const x=rng()*w,y=rng()*h,l=rng()*w/2,r=rng()*12
+    c.lineWidth=1+rng()*3
+    c.strokeStyle=rng()>.4?'#72360a15':'#ffe6b523'
+    c.beginPath()
+    c.moveTo(x-l,y)
+    c.bezierCurveTo(x-l/2,y-r,x+l/2,y+r,x+l,y)
+    c.stroke()
+  }
+  const shade=c.createLinearGradient(0,0,w,h*.4)
+  shade.addColorStop(0,'#ffe7bd82')
+  shade.addColorStop(.47,'#ffe49728')
+  shade.addColorStop(1,'#5e210924')
+  c.fillStyle=shade
+  c.fillRect(0,0,w,h)
+}

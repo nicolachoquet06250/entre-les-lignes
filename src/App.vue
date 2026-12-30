@@ -1,0 +1,300 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { ArrowDownRight, ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, ExternalLink, FileText, Glasses, List, Maximize, RotateCcw, Volume2, VolumeX, X } from 'lucide-vue-next'
+import { chapters, clients, pages, portrait } from './chapters'
+import { initialState, pageOf, picksFor, take } from './session'
+import { createWorld } from './world'
+import { Sounds } from './sound'
+
+const state=reactive(initialState())
+const canvas=ref<HTMLCanvasElement>()
+const dialog=ref<HTMLDialogElement>()
+const chapter=computed(()=>chapters[state.level])
+const spread=computed(()=>pages[Math.max(0,state.index)])
+const choices=computed(()=>picksFor(state))
+const summary=computed(()=>choices.value.map((n,i)=>portrait[i][n]).join(' '))
+const question=computed(()=>chapter.value.steps[choices.value.length])
+const isOffice=computed(()=>state.level===5 || !!chapter.value.parent)
+const completed=(id:string)=>state.progress[id]?.length===chapters.find(c=>c.id===id)?.steps.length
+const count=computed(()=>chapters.filter(c=>completed(c.id)).length)
+const sticks=reactive({x:0,y:0})
+const miniPanel=ref(false)
+const sounds=new Sounds()
+let world:ReturnType<typeof createWorld>|undefined
+const contacts=[
+  ['GitHub','https://github.com/nicolachoquet06250'],
+  ['LinkedIn','https://fr.linkedin.com/in/nicolas-choquet-23323993'],
+  ['Portfolio','https://nicolaschoquet.fr/'],
+  ['Voxicraft','https://github.com/nicolachoquet06250/minecraft-webxr'],
+  ['ArduinoBlock Studio','https://nicolachoquet06250.github.io/arduino-block-studio/']
+]
+
+function play(kind:Parameters<Sounds['play']>[0]){if(!state.muted)sounds.play(kind)}
+function go(to:number,enterLevel?:number){
+  if(state.busy||to< -1||to>=pages.length)return
+  state.panel=''
+  miniPanel.value=false
+  const visit=()=>{
+    if(enterLevel===undefined)return
+    if(world)world.enter(enterLevel)
+    else {state.level=enterLevel;state.inside=true}
+  }
+  if(state.inside){
+    if(enterLevel!==undefined&&to===state.index){visit();return}
+    if(world)world.leave()
+    else state.inside=false
+    const off=watch(()=>state.busy,v=>{if(!v){off();go(to,enterLevel)}})
+    if(!state.busy){off();go(to,enterLevel)}
+    return
+  }
+  if(to===state.index){visit();return}
+  play('turn')
+  if(world)world.turn(to,visit)
+  else {state.index=to;state.level=Math.max(to,0);visit()}
+}
+function send(action:string){
+  if(state.busy)return
+  if(action==='projector'&&state.level===5) {
+    if(!choices.value.length) {
+      take(state,1)
+      play('tap')
+      world?.refresh()
+    }else if(!state.inside) send('enter')
+    return
+  }
+  if(action.startsWith('passion-')||action.startsWith('device-')||action==='student'){
+    if(!state.inside){send('enter');return}
+    if(action==='student'){state.hint='« Comment savoir à quel fil appartient ma réponse si le titre est identique ? »';world?.refresh();return}
+    if(!choices.value.length)send('answer-'+action.split('-')[1])
+    else if(action.startsWith('passion-')){state.hint=portrait[0][Number(action.slice(-1))];world?.refresh()}
+    return
+  }
+  if(action==='prev'||action==='next'||action==='open')go(state.index+(action==='prev'?-1:1))
+  else if(action.startsWith('page-'))go(Number(action.slice(5)))
+  else if(action.startsWith('level-')){
+    const level=Number(action.slice(6))
+    go(pageOf(level),level)
+  }
+  else if(action==='enter'){
+    if(state.inside)return
+    if(state.index<0)return go(0)
+    play('fold')
+    go(state.index,state.index)
+  }else if(action==='return'){
+    play('turn')
+    if(world)world.leave()
+    else {state.inside=false;state.level=state.index}
+  }else if(action==='quit'||action==='vr'){
+    if(world)void world.vr()
+    else state.panel='help'
+  }else if(action==='reset'||action.startsWith('answer-')){
+    if(!state.inside)return
+    const accepted=take(state,action==='reset'?-1:Number(action.slice(7)))
+    play(accepted?'tap':'miss')
+    world?.refresh()
+  }
+}
+function handleKey(e:KeyboardEvent){
+  if(state.panel||state.busy||e.altKey||e.ctrlKey||e.metaKey||state.xr)return
+  if(e.key==='Escape'){
+    if(state.inside)send('return')
+    else world?.recenter()
+  }
+  if(e.key.toLowerCase()==='m')state.panel='contents'
+  if(e.key.toLowerCase()==='r'){if(state.inside)send('reset');else world?.recenter()}
+  if(e.key==='Enter'&&!(e.target instanceof HTMLButtonElement)&&!state.inside)send('enter')
+  if(!state.inside){
+    if(e.key==='ArrowRight')send('next')
+    if(e.key==='ArrowLeft')send('prev')
+  }else if(['1','2','3'].includes(e.key))send('answer-'+(Number(e.key)-1))
+}
+
+function joystick(e:PointerEvent){
+  const el=e.currentTarget as HTMLElement
+  if(e.type==='pointerdown')el.setPointerCapture(e.pointerId)
+  if(!el.hasPointerCapture(e.pointerId))return
+  const r=el.getBoundingClientRect()
+  const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
+  const d=Math.max(26,Math.hypot(x,y))
+  sticks.x=x/d;sticks.y=y/d
+  world?.joystick(sticks.x,-sticks.y)
+}
+function release(){sticks.x=sticks.y=0;world?.joystick(0,0)}
+watch(()=>state.panel,(val)=>{
+  if(val) {
+    if(!dialog.value?.open)dialog.value?.showModal()
+    dialog.value?.scrollTo(0,0)
+    release()
+  } else dialog.value?.close()
+},{flush:'post'})
+watch(()=>state.inside,()=>{release();miniPanel.value=false})
+
+onMounted(async()=>{
+  window.addEventListener('keydown',handleKey)
+  try {
+    await Promise.all(['600 24px Inter','400 24px Inter','500 36px "EB Garamond"','italic 500 36px "EB Garamond"'].map(f=>document.fonts.load(f)))
+    if(canvas.value)world=createWorld(canvas.value,state,send)
+  }catch(error){
+    console.error(error)
+    state.fallback=true
+    state.warning='La 3D est indisponible. Le CV et les défis restent accessibles en lecture simple.'
+  }finally{state.ready=true}
+})
+onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose();sounds.dispose()})
+</script>
+
+<template>
+  <main :class="{exploring:state.inside, reduced:state.reduced}" :aria-busy="state.busy">
+    <canvas ref="canvas" tabindex="0" aria-label="Livre en 3D. Flèches pour tourner les pages, Entrée pour explorer, M pour le sommaire."/>
+    <div class="vignette"></div>
+    <div v-if="!state.ready" class="opening"><BookOpen :size="42"/><i>Entre les lignes</i></div>
+    <template v-else>
+      <header>
+        <button v-if="state.inside" class="paper back" @click="send('return')"><ArrowLeft/>Retour au livre</button>
+        <button v-else class="brand" title="Revenir au prologue" @click="go(0)">
+          <svg width="48" height="48" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+            <path d="M25.8 43C21 37 10 34 3 35V12q14 1 23 10 10-10 23-10v23q-15 0-23 8Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+            <path d="M26 22v20M8 19q9 1 14 7m-14-1q8 1 14 7m22-13q-9 1-14 7m14-1q-8 1-14 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M26 0q1 7 8 9-7 1-8 9-2-8-8-9 7-2 8-9" fill="#ffda91"/>
+          </svg>
+          <span>Entre <i>les lignes</i></span>
+        </button>
+        <nav aria-label="Outils">
+          <button class="paper contents" aria-label="Sommaire" @click="state.panel='contents'"><List/><span>Sommaire</span></button>
+          <button v-if="!state.inside" class="paper cv" aria-label="Lire le CV" @click="state.panel='resume'"><FileText/><span>Lire le CV</span></button>
+          <button class="paper icon audio" :aria-label="state.muted?'Activer le son':'Couper le son'" :title="state.muted?'Activer le son':'Couper le son'" @click="state.muted=!state.muted;play('tap')"><VolumeX v-if="state.muted"/><Volume2 v-else/></button>
+          <button v-if="state.xrAvailable" class="paper icon" aria-label="Entrer en VR" title="Entrer en VR" @click="send('vr')"><Glasses/></button>
+          <button class="paper icon" aria-label="Aide et réglages" title="Aide et réglages" @click="state.panel='help'"><CircleHelp/></button>
+        </nav>
+      </header>
+      <div v-if="state.warning" class="warning" role="status">{{ state.warning }}<button aria-label="Fermer" @click="state.warning=''"><X/></button></div>
+      <div v-if="state.fallback&&!state.inside" class="textOnly sheet">
+        <h1>{{ state.index<0?'Entre les lignes':spread.title }}</h1>
+        <template v-if="state.index>=0"><b>{{ spread.role }} · {{ spread.date }}</b><p>{{ spread.story }}</p></template>
+      </div>
+      <section v-if="!state.inside" class="reading" aria-label="Feuilleter le livre">
+        <output v-if="state.hover&&!state.busy" class="hover">{{state.hover}}</output>
+        <div class="mobile-title" v-if="!state.fallback&&state.index>=0">
+          <span>{{ state.index?'Chapitre 0'+state.index:'Prologue' }}</span>
+          <h1>{{spread.title}}</h1>
+          {{spread.role}}
+        </div>
+        <p v-if="!state.fallback&&state.index>=0" class="mobile-story">{{spread.story}}</p>
+        <footer>
+          <button class="page prev" :disabled="state.busy||state.index<0" :aria-label="state.index===0?'Fermer le livre':'Page précédente'" @click="send('prev')">
+            <span class="circle"><ChevronLeft/></span>
+            <span class="pageName">{{ state.index===0?'Couverture':pages[state.index-1]?.title }}</span>
+          </button>
+          <div class="middle">
+            <button class="explore" :disabled="state.busy" @click="send('enter')">
+              <BookOpen v-if="state.index<0"/><Compass v-else/>
+              {{ state.index<0?'Ouvrir le livre':state.index===0?'Entrer dans l’atelier':'Explorer '+spread.place }}
+              <ArrowRight/>
+            </button>
+            <div class="dots" aria-label="Accès rapide aux chapitres">
+              <button v-for="(ch,i) of pages" :key="ch.id" :title="ch.short" :aria-label="ch.short" :aria-current="i===state.index?'page':undefined" @click="go(i)"><span/></button>
+            </div>
+          </div>
+          <button v-if="state.index<pages.length-1" class="page next" :disabled="state.busy" aria-label="Page suivante" @click="send('next')">
+            <span class="pageName">{{pages[state.index+1]?.title}}</span>
+            <span class="circle"><ChevronRight/></span>
+          </button>
+          <button v-else class="page next" aria-label="Liens et projets" @click="state.panel='contact'"><span class="pageName">Mes projets</span><span class="circle"><ExternalLink/></span></button>
+        </footer>
+        <div aria-live="polite" class="sr">{{state.index<0?'Couverture':spread.title+'. '+spread.story}}</div>
+      </section>
+
+      <section v-else class="mission">
+        <output v-if="state.hover&&!isOffice" class="hover">{{state.hover}}</output>
+        <div v-if="isOffice" class="rooms">
+          <button v-for="(ch,i) in [pages[5],...clients]" :key="ch.id" :aria-current="state.level===chapters.indexOf(ch)?'step':undefined" @click="send('level-'+chapters.indexOf(ch))">{{i?ch.title:'Agence'}}<Check v-if="completed(ch.id)" :size="14"/></button>
+        </div>
+        <div class="stick" v-if="!state.fallback" @pointerdown="joystick" @pointermove="joystick" @pointercancel="release" @lostpointercapture="release" @pointerup="release"><i :style="{transform:'translate('+sticks.x*24+'px,'+sticks.y*24+'px)'}"/></div>
+        <div class="missionTools" v-if="!state.fallback">
+          <button class="paper icon" title="Recentrer la vue" aria-label="Recentrer la vue" @click="world?.recenter()"><Maximize/></button>
+          <button class="paper icon" :title="miniPanel?'Afficher le défi':'Masquer le défi'" :aria-label="miniPanel?'Afficher le défi':'Masquer le défi'" @click="miniPanel=!miniPanel"><BookOpen/></button>
+        </div>
+        <article class="sheet challenge" v-show="!miniPanel">
+          <div class="meta">{{chapter.short}} <span v-if="question">{{choices.length+1}} / 3</span><span v-else>Terminé <Check :size="15" /></span>
+            <button aria-label="Rejouer" title="Rejouer" @click="send('reset')"><RotateCcw :size="18"/></button>
+          </div>
+          <h1>{{chapter.mission}}</h1>
+          <div aria-live="polite">
+            <p v-if="question">{{question.prompt}}</p>
+            <p v-else-if="state.level===0">{{summary}}</p>
+            <p v-else>{{chapter.result}}</p>
+            <p v-if="state.hint" class="hint">{{state.hint}}</p>
+          </div>
+          <div v-if="question" class="answers">
+            <button v-for="(v,i) in question.choices" :key="v" :data-answer="i" @click="send('answer-'+i)">{{v}}</button>
+          </div>
+          <div v-else class="answers">
+            <button @click="send('return')">Retour au livre</button>
+            <button v-if="state.level===7" @click="state.panel='contact'">Mes projets <ArrowRight/></button>
+            <button v-else-if="isOffice&&state.level!==11" @click="send('level-'+(state.level===5?8:state.level+1))">{{chapters[state.level===5?8:state.level+1].title}} <ArrowRight/></button>
+            <button v-else @click="go(state.index+1)">{{pages[state.index+1]?.title}} <ArrowRight/></button>
+          </div>
+        </article>
+      </section>
+    </template>
+    <dialog ref="dialog" class="sheet drawer" aria-labelledby="panelTitle" @cancel.prevent="state.panel=''" @click="e=>{if(e.target===dialog && e.clientX<dialog!.getBoundingClientRect().left)state.panel=''}">
+      <div class="drawer-head">
+        <b>Entre les lignes</b><button title="Fermer" aria-label="Fermer" @click="state.panel=''"><X/></button>
+      </div>
+      <template v-if="state.panel==='contents'">
+        <h1 id="panelTitle">Sommaire</h1>
+        <p>{{ count }} / {{chapters.length}} scènes terminées</p>
+        <button class="row" @click="go(-1)"><BookOpen/>Couverture<ChevronRight/></button>
+        <template v-for="(ch,i) of pages" :key="ch.id">
+          <button class="row" :aria-current="i===state.index?'page':undefined" @click="go(i)">
+            <small>0{{i}}</small><span>{{ch.short}}<em>{{i?ch.date:'Présentation et passions'}}</em></span>
+            <Check v-if="completed(ch.id)"/><ChevronRight v-else/>
+          </button>
+          <button v-if="ch.id==='norsys'" v-for="client in clients" :key="client.id" class="row sub" @click="send('level-'+chapters.indexOf(client))">
+            <ArrowDownRight/>{{client.short}}<Check v-if="completed(client.id)"/><ChevronRight v-else/>
+          </button>
+        </template>
+        <button class="row" @click="state.panel='contact'"><ExternalLink/>Projets et liens<ChevronRight/></button>
+      </template>
+      <template v-if="state.panel==='resume'">
+        <h1 id="panelTitle">Nicolas Choquet</h1>
+        <p>{{chapters[0].role}} · Sophia-Antipolis</p>
+        <p>{{chapters[0].story}}</p>
+        <article class="exp">
+          <h2>Campus ID</h2><b>2014 — 2019 · Sophia-Antipolis</b>
+          <p>Formation en développement, du bachelor au master.</p>
+        </article>
+        <article class="exp" v-for="ch in [...pages.slice(1,6),...clients,...pages.slice(6)]" :key="ch.id">
+          <h2>{{ch.parent?'norsys / ':''}}{{ch.short}}</h2><b>{{ch.date}} · {{ch.role}}</b>
+          <p>{{ch.story}}</p><em>{{ch.skills.join('  ·  ')}}</em>
+          <button class="line" @click="send('level-'+chapters.indexOf(ch))">Entrer dans la scène <ArrowRight/></button>
+        </article>
+        <button class="row" @click="state.panel='contact'">Liens et projets <ArrowRight/></button>
+      </template>
+      <template v-if="state.panel==='help'">
+        <h1 id="panelTitle">Prise en main</h1>
+        <h2>Le livre</h2>
+        <p>Fais glisser une page, clique sur un onglet ou utilise les flèches ← et →. La molette ajuste le zoom. Clique sur la maquette ou appuie sur Entrée pour la visiter.</p>
+        <h2>À taille réelle</h2>
+        <p>Glisse pour regarder autour de toi. Déplace-toi avec ZQSD, WASD ou le joystick tactile. Choisis une réponse avec la souris, le doigt ou les touches 1, 2 et 3.</p>
+        <p>Dans l’atelier, pointe le télescope, le micro ou la bibliothèque pour ta première prise. À l’agence, tu peux aussi déplacer le moniteur directement sur la maquette.</p>
+        <p>Échap te ramène au livre. La touche R relance le défi. M ouvre le sommaire. Les choix validés sont enregistrés sur cet appareil lorsque le navigateur l’autorise.</p>
+        <h2>Réalité virtuelle</h2>
+        <p v-if="state.xrAvailable">Utilise le bouton lunettes. Vise les pages et les commandes avec ta manette, puis presse la gâchette pour valider.</p>
+        <p v-else>Le mode VR nécessite un navigateur WebXR compatible et un site servi en HTTPS, ou localhost. Une fois la session disponible, le bouton lunettes apparaît dans la barre du haut.</p>
+        <label><input type="checkbox" v-model="state.reduced"/> Réduire les animations</label>
+        <label><input type="checkbox" :checked="!state.muted" @change="state.muted=!state.muted;play('tap')"/> Bruitages</label>
+        <button class="row" @click="state.panel='resume'">Lire le CV <FileText/></button>
+        <button class="row" @click="state.panel='contact'">Projets et liens <ExternalLink/></button>
+        <p class="note">Les expériences reprennent mon parcours. Les décors, les incidents et les dialogues sont des reconstitutions imaginées pour le jeu.</p>
+      </template>
+      <template v-if="state.panel==='contact'">
+        <h1 id="panelTitle">Et ensuite ?</h1>
+        <p>Retrouve mon travail et les projets que je développe en dehors du bureau.</p>
+        <a v-for="[name,url] in contacts" class="row" :href="url" :key="url" target="_blank" rel="noopener noreferrer">{{name}}<ExternalLink/></a>
+        <button class="line" @click="state.panel='resume'"><FileText/>Lire mon CV</button>
+        <button class="line" @click="go(0)"><BookOpen/>Retour au prologue</button>
+      </template>
+    </dialog>
+  </main>
+</template>

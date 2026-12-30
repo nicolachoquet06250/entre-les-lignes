@@ -1,2 +1,63 @@
-# entre-les-lignes
-portfolio v3
+# Entre les lignes
+
+Portfolio en relief de Nicolas Choquet, développé avec Vue 3, TypeScript, Vite et Babylon.js. Huit doubles pages relient la présentation personnelle aux premières expériences, à l’agence de Sophia-Antipolis et à l’enseignement. Le sommaire ouvre également les quatre missions de l’agence.
+
+## Ouvrir le livre
+
+Double-cliquez sur **index.html** à la racine du projet pour ouvrir le livre hors ligne dans un navigateur récent avec WebGL 2. Le fichier inclut le moteur, les polices et le panorama du dôme. La lecture du CV et les choix des défis restent accessibles en cas d’échec de la 3D.
+
+## Développement
+
+Utilisez Node.js 22.13 ou supérieur, de préférence Node.js 24 LTS, et npm.
+
+```powershell
+Set-Location -LiteralPath 'D:\entre-les-lignes'
+npm ci
+npm run dev
+```
+
+Vite sert `src/index.html` à l’adresse locale affichée. Modifiez ce fichier pour changer le document HTML source.
+
+```powershell
+npm test
+npm run build
+npm run preview
+```
+
+La compilation vérifie les types et régénère deux copies identiques du livre autonome. Ouvrez `index.html` à la racine ou publiez `dist/index.html`. Les modifications directes de ces deux fichiers sont écrasées au prochain build. Le chemin de base relatif autorise un hébergement dans un sous-répertoire. Le workflow Pages est prêt pour un dépôt GitHub configuré avec GitHub Actions comme source de publication. Il s’exécute lors d’un push sur main ou sur demande. Aucun serveur applicatif ni compte n’est nécessaire.
+
+## Prise en main
+
+| Action | Ordinateur | Écran tactile |
+| --- | --- | --- |
+| Feuilleter | Glisser une feuille, cliquer sur un bord ou utiliser ← et → | Glisser une feuille ou toucher une flèche |
+| Aller à une expérience | Onglets du livre, M ou Sommaire | Onglets ou Sommaire |
+| Observer une maquette | Glisser sur la maquette, molette pour le zoom | Glisser sur la maquette |
+| Entrer | Clic sur la maquette, bouton ou Entrée | Toucher la maquette ou le bouton |
+| Se déplacer | ZQSD ou WASD | Joystick |
+| Regarder autour de soi | Glisser ou utiliser les flèches | Glisser |
+| Répondre | Cliquer ou utiliser 1, 2 et 3 | Toucher un choix |
+| Rejouer | R ou bouton de reprise | Bouton de reprise |
+| Sortir d’une pièce | Échap ou Retour au livre | Retour au livre |
+
+Dans le livre, R rétablit le cadrage d’origine. L’icône d’aide donne accès aux bruitages et à la réduction des animations. Le mode silencieux est activé au premier lancement. La sauvegarde des réponses utilise la clé locale `entre-les-lignes.1` si le navigateur autorise le stockage. La persistance des fichiers ouverts en local dépend du navigateur.
+
+## Réalité virtuelle
+
+Ouvrir la version publiée en HTTPS dans un navigateur compatible WebXR qui propose `immersive-vr`. Le bouton lunettes apparaît après la détection. Sur le casque, pointer et presser la gâchette pour tourner les pages, entrer, choisir une réponse, ouvrir une mission client ou sortir. Les commandes sont des objets 3D. Le changement de vue est instantané en VR. La position de départ est prévue pour un usage assis ou debout face au livre.
+
+Pour un test sur Quest, une adresse HTTP du réseau local ne suffit pas. Servir le contenu de `dist/` en HTTPS. Contrôler sur le casque la hauteur de la table, la visée des deux manettes, les quatre missions de l’agence, le retour au livre et la sortie de session. Le moteur cible WebGL 2 et le mode VR dépend du navigateur et du matériel.
+
+## Organisation
+
+- `src/chapters.ts` regroupe le parcours, les défis et les retours pédagogiques. Les exemples et les incidents sont fictifs. L’agence et ses quatre clients partagent un chapitre. Daftlink se déroule en parallèle. Aucune date de début n’est supposée pour IRIS.
+- `src/book.ts` pilote la reliure et la feuille courbe recto verso. Une animation Babylon.js est positionnée au geste avec `goToFrame`.
+- `src/art.ts` dessine les imprimés et le grain des matériaux sur des textures dynamiques.
+- `src/apartment.ts` et `src/diorama.ts` construisent les décors 3D procéduraux. Les volumes statiques sont regroupés par matériau et seule la maquette courante est conservée.
+- `src/sky.ts` projette la baie sur une sphère à l’infini. La texture équirectangulaire `src/riviera-360.jpg` couvre 360° × 180° en 4 096 × 2 048 pixels. Elle reprend la vue de face de `src/riviera.png` et complète les angles manquants avec des vues générées pour ce projet. Une seule texture est chargée. Le cadrage de lecture tient compte de l’inclinaison du livre. En exploration et en WebXR, la direction du regard détermine directement la partie du panorama affichée.
+- `src/world.ts` gère les contrôles, la caméra, l’éclairage et la transition à taille réelle. `src/headset.ts` gère la session WebXR.
+- `src/session.ts` vérifie les choix avant d’afficher une sauvegarde. `tests/chapters.test.mjs` couvre les parcours, les erreurs, les reprises et la cohérence du sommaire.
+
+## Périmètre
+
+Les scènes sont des interprétations miniatures des lieux. Les défis se déroulent en trois décisions guidées. Le prologue compose un portrait écrit à partir des trois prises. Aucun enregistrement de voix ou de vidéo. Les maquettes sont produites en code et peuvent être ajustées sans logiciel de modélisation externe. La validation des performances sur casque physique reste à faire.
