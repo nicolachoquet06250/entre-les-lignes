@@ -44,7 +44,7 @@ Dans le livre, R rétablit le cadrage d’origine. L’icône d’aide donne acc
 
 ## Réalité virtuelle
 
-Ouvrir la version publiée en HTTPS dans un navigateur compatible WebXR qui propose `immersive-vr`. Le bouton lunettes apparaît après la détection. Chaque manette affiche un rayon doré qui devient vert sur une cible interactive. Pointer et presser la gâchette pour tourner les pages, entrer, choisir une réponse, ouvrir une mission client ou sortir. Les commandes sont des objets 3D. Le changement de vue est instantané en VR. La position de départ est prévue pour un usage assis ou debout face au livre.
+Ouvrir la version publiée en HTTPS dans un navigateur compatible WebXR qui propose `immersive-vr`. Le bouton lunettes apparaît après la détection. Chaque manette affiche un rayon doré qui devient vert sur une cible interactive. Pointer et presser la gâchette pour tourner les pages, entrer, choisir une réponse, ouvrir une mission client ou sortir. Les commandes sont des objets 3D. Les pages se tournent et la maquette grandit ou se replie sans déplacer la caméra du casque. Pour des transitions instantanées, cocher « Réduire les animations » dans l’aide. La position de départ est prévue pour un usage assis ou debout face au livre.
 
 Pour un test sur Quest, une adresse HTTP du réseau local ne suffit pas. Servir le contenu de `dist/` en HTTPS. Contrôler sur le casque la hauteur de la table, la visée des deux manettes, les quatre missions de l’agence, le retour au livre et la sortie de session. Le moteur cible WebGL 2 et le mode VR dépend du navigateur et du matériel.
 

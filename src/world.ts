@@ -100,7 +100,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     s.busy=true
     s.hover=''
     headset.refresh()
-    tween={start:performance.now(),duration:s.reduced||s.xr?1:ms,apply,done}
+    tween={start:performance.now(),duration:s.reduced?1:ms,apply,done}
   }
   function turn(target:number,after?:()=>void){
     if(s.inside || target< -1 || target>=pages.length || s.busy || target===s.index) return
@@ -170,13 +170,10 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
         m.root.scaling.setAll(scale)
         m.root.position.copyFrom(origin)
       }
-      if(s.inside){
-        root.scaling.setAll(2.22)
-        root.position.set(0,-.212,3.55)
-      }else{
-        root.position.copyFrom(anchor.scale(scale).add(origin))
-        root.scaling.set(scale,scale*fold,scale)
-      }
+      // Animate the model around the tracked viewer, never the headset camera.
+      const size=lerp(scale,2.22,inside)
+      root.scaling.set(size,size*Math.max(.001,fold),size)
+      Vector3.LerpToRef(anchor.scale(scale).add(origin),V(0,-.212,3.55),inside,root.position)
       root.rotation.y=0
       return
     }
