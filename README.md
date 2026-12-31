@@ -95,3 +95,5 @@ Sur le site HTTPS, sélectionner « Installer l’application » dans le menu du
 Après la première mise en cache, le livre et les liens directs vers les chapitres fonctionnent hors connexion. Le Livre d’or réutilise la dernière réponse valide si elle est disponible. Les salons et le vocal nécessitent une connexion.
 
 Pour tester la PWA en local, lancer `npm run build` puis `npm run preview` et ouvrir l’adresse localhost. Les fichiers d’installation sont générés dans `dist/`. Le fichier autonome à la racine reste indépendant.
+
+Le bouton « Installer » apparaît quand le navigateur propose son dialogue d’installation. L’application vérifie les mises à jour à l’ouverture, au retour au premier plan, à la reconnexion et toutes les 15 minutes en cours de lecture. Une fois la nouvelle version mise en cache et activée, « Recharger » rouvre la page en cours. Fermer la notification permet de poursuivre la lecture sans interrompre une session.

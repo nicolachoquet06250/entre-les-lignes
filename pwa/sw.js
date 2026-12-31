@@ -7,18 +7,18 @@ const resources = new Set(assets.map(path => new URL(path, scope).href))
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(current).then(cache =>
     cache.addAll(['./', ...assets].map(path => new Request(new URL(path, scope), {cache:'reload'})))
-  ))
+  ).then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys
     .filter(key => key.startsWith(prefix) && key !== current)
-    .map(key => caches.delete(key)))))
+    .map(key => caches.delete(key)))).then(() => self.clients.claim()))
 })
 
 async function navigate(request) {
   try {
-    return await fetch(request)
+    return await fetch(request, {cache:"no-cache"})
   } catch {
     // All pages use the same app. Preserve the requested URL for the book router.
     const shell = await caches.match(scope, {cacheName:current})

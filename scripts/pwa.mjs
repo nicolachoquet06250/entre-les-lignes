@@ -9,11 +9,6 @@ export function appHead(prefix) {
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Entre les lignes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('${prefix}sw.js').catch(error => console.warn('Mode hors connexion indisponible', error))
-    }
-  </script>
 </head>`
 }
 

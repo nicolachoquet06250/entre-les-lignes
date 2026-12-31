@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PwaNotice from './PwaNotice.vue'
 import SalonPanel from './SalonPanel.vue'
 import {createSalon} from './salon'
 import { prepareArtwork, artwork } from './projectArt'
@@ -459,4 +460,5 @@ onUnmounted(()=>{disconnect();window.removeEventListener('pagehide',disconnect);
       </template>
     </dialog>
   </main>
+  <PwaNotice/>
 </template>
