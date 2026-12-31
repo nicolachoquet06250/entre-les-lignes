@@ -4,7 +4,7 @@ Ce service Node.js 24 ne nécessite aucune dépendance externe. Il lit les recom
 
 ## Déploiement GitHub Actions
 
-1. Dans alwaysdata, créer un site Node.js 24 avec HTTPS et la commande `node /home/COMPTE/guestbook/server.mjs`, en remplaçant `COMPTE` par le nom du compte. Le serveur lit `IP` ou `HOST` et `PORT` fournis par l’hébergeur. Relever l’identifiant numérique du site et activer un accès SSH par mot de passe avec droit d’écriture dans ce dossier.
+1. Dans alwaysdata, créer un site Node.js 24 avec HTTPS et la commande `node /home/COMPTE/entre-les-lignes/api/server.mjs`, en remplaçant `COMPTE` par le nom du compte. Le serveur lit `IP` ou `HOST` et `PORT` fournis par l’hébergeur. Relever l’identifiant numérique du site et activer un accès SSH par mot de passe avec droit d’écriture dans ce dossier.
 2. Dans **Settings → Secrets and variables → Actions → Secrets**, créer les secrets de dépôt ci-dessous.
 3. Lancer **Actions → Livre d’or sur alwaysdata → Run workflow** sur `main`. Les prochains pushs sur `main` touchant `api/` ou le workflow déclencheront aussi le déploiement.
 4. Après le premier déploiement, vérifier `GET /recommendations` et relancer **Portfolio sur GitHub Pages** pour intégrer l’URL publique au site.

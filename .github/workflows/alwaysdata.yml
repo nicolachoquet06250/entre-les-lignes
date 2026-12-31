@@ -63,7 +63,7 @@ jobs:
           password: ${{ secrets.ALWAYSDATA_SSH_PASSWORD }}
           source: api/package.json,api/server.mjs
           strip_components: 1
-          target: /home/${{ env.ACCOUNT }}/guestbook
+          target: /home/${{ env.ACCOUNT }}/entre-les-lignes/api
 
       - name: Redémarrer le site Node.js via l’API alwaysdata
         env:
