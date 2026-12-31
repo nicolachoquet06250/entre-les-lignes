@@ -1,4 +1,4 @@
-import { artwork } from './projectArt'
+import { artwork, contributorPhotos } from './projectArt'
 import { slides, pictures } from './sophGallery'
 import { violet, bookmarkColor } from './theme'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
@@ -342,6 +342,49 @@ export function drawGallery(c:CanvasRenderingContext2D,i:number){
   c.restore()
 }
 
+function drawContributors(c:CanvasRenderingContext2D,people:NonNullable<Project['contributors']>,accent:string){
+  const columns=people.length===1?1:2
+  const rows=Math.ceil(people.length/columns)
+  const cell=808/columns
+  const height=Math.min(122,224/rows)
+  const radius=Math.min(46,height*.4)
+  c.save()
+  stroke(c,[[108,956],[916,956]],gold,2)
+  people.forEach(({name,contribution,photo},i)=>{
+    const x=108+i%columns*cell+radius
+    const y=973+(Math.floor(i/columns)+.5)*height
+    const image=photo&&contributorPhotos.get(photo)
+    c.save()
+    c.beginPath()
+    c.arc(x,y,radius,0,Math.PI*2)
+    c.clip()
+    if(image){
+      const size=Math.min(image.naturalWidth,image.naturalHeight)
+      c.drawImage(image,(image.naturalWidth-size)/2,(image.naturalHeight-size)/2,size,size,
+        x-radius,y-radius,2*radius,2*radius)
+    }else{
+      c.fillStyle=ink
+      c.fill()
+      c.fillStyle=paper
+      c.font=sans(Math.round(radius*.8))
+      c.textAlign='center'
+      c.textBaseline='middle'
+      c.fillText(name.split(/\s+/).slice(0,2).map(part=>part[0]).join(''),x,y,radius*1.6)
+    }
+    c.restore()
+    const width=cell-2*radius-38
+    c.fillStyle=ink
+    c.font=sans(Math.min(36,Math.floor(height*.36)))
+    c.fillText(name,x+radius+20,y+(contribution?-4:11),width)
+    if(contribution){
+      c.fillStyle=accent
+      c.font=sans(Math.min(30,Math.floor(height*.3)))
+      c.fillText(contribution,x+radius+20,y+height*.31,width)
+    }
+  })
+  c.restore()
+}
+
 function projectSheet(c:CanvasRenderingContext2D,project:Project,index:number,left:boolean){
   const foil='#ffdc96'
   const accent=bookmarkColor(4)
@@ -360,7 +403,11 @@ function projectSheet(c:CanvasRenderingContext2D,project:Project,index:number,le
     c.fillText(project.role,108,680,808)
     c.fillStyle=ink
     c.font='400 40px Inter, Arial'
-    wrap(c,project.story,108,805,805,59)
+    if(project.contributors?.length){
+      c.font='400 36px Inter, Arial'
+      wrap(c,project.story,108,755,805,48)
+      drawContributors(c,project.contributors,accent)
+    }else wrap(c,project.story,108,805,805,59)
     return
   }
   c.save()

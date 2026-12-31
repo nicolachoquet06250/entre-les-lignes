@@ -1,4 +1,11 @@
+export type Contributor={
+  name:string
+  contribution?:string
+  photo?:string // File name in src/contributors
+}
+
 export type Project={
+  contributors?:Contributor[]
   id:string
   title:string
   date:string
@@ -6,6 +13,10 @@ export type Project={
   story:string
   detail:string
   kind:'blocks'|'circuit'|'desktop'|'editor'|'vr'|'slides'|'calendar'|'candle'|'mountain'|'network'|'shirt'|'chess'|'city'|'code'|'stats'
+}
+
+const rubyMignot:Contributor={
+  name:'Ruby Mignot',contribution:'Azote Digitale',photo:'ruby-mignot.jpg'
 }
 
 export const projects:Project[]=[
@@ -31,6 +42,7 @@ export const projects:Project[]=[
   },
   {
     id:'nodeworld',title:'NodeWorldVR',date:'Depuis décembre 2025',role:'Contributeur open source',kind:'network',
+    contributors:[rubyMignot],
     story:'Je contribue au développement de NodeWorldVR, un réseau social open source en réalité virtuelle.',
     detail:'L’équipe s’inspire de Meta Horizon Worlds et de VRChat pour faciliter la découverte des mondes et leur création.'
   },
@@ -61,12 +73,14 @@ export const projects:Project[]=[
   },
   {
     id:'valse',title:'La valse des sens',date:'Depuis décembre 2026',role:'Boutique en ligne · En développement',kind:'candle',
+    contributors:[{name:'Laura Valcz',contribution:'Fondatrice de La Valse des Sens depuis 2023'}],
     story:'Je crée le site vitrine et la boutique en ligne d’une artisane qui fabrique ses bougies dans les Alpes-Maritimes.',
     detail:'La vitrine présente son travail artisanal. La boutique permet de découvrir ses créations et de commander ses bougies en ligne.'
   },
   {
     id:'arduinoblock',title:'ArduinoBlock Studio',date:'Depuis septembre 2026',role:'IDE Arduino · SaaS en développement',kind:'circuit',
-    story:'Je réunis programmation par blocs, câblage SVG et simulation dans un IDE pédagogique. On peut suivre le programme pas à pas et générer du C++.',
+    contributors:[{name:'Nicolas Colin',contribution:'Président d’ICARE MECATRONIQUE'}],
+    story:'Mon IDE pédagogique réunit les blocs, le câblage SVG et la simulation. On peut y générer du C++ et exécuter le code pas à pas.',
     detail:'WebAssembly compile le code et WebUSB l’envoie sur la carte. L’assistant IA facultatif privilégie Chrome LanguageModel, puis les modèles gratuits de Gemini.'
   },
   {
@@ -76,6 +90,7 @@ export const projects:Project[]=[
   },
   {
     id:'gognito',title:'Gognito',date:'Décembre 2026',role:'Développement local · Docker',kind:'code',
+    contributors:[rubyMignot],
     story:'Je crée une version locale du service AWS Cognito qui reprend les contrats de son API pour faciliter le développement.',
     detail:'Gognito se configure en local. Je le distribue sous trois formes, un binaire, une image Docker et le code source à compiler.'
   },
@@ -111,7 +126,8 @@ export const projects:Project[]=[
   },
   {
     id:'soph-ia',title:'Soph IA importeur',date:'Juil. – nov. 2026',role:'Norsys · Interface graphique en Go',kind:'editor',
-    story:'Je rends accessible aux équipes non techniques la bibliothèque de prompts, d’agents et de compétences lancée par Jean-Benoît Murat chez Norsys.',
+    story:'J’ai créé une interface pour que les équipes non techniques puissent importer les prompts, agents et compétences de la bibliothèque de Norsys.',
+    contributors:[{name:'Jean-Benoît Murat',contribution:'À l’origine de la bibliothèque de Norsys'}],
     detail:'On choisit un dossier de projet, puis on coche les ressources à importer dans une liste classée par catégorie.'
   },
   {

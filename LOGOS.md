@@ -20,3 +20,7 @@ Les marques appartiennent à leurs titulaires respectifs. Le livre intègre les 
 Les fichiers de `src/project-art/` sont les images de partage Open Graph des sites indiqués dans `src/projectSites.ts`, enregistrées en WebP pour la lecture hors ligne. Pour ts2vrcs, le chemin `/og-image.png` a été résolu sur le domaine public du projet.
 
 Les quatre vues de `src/soph-ia/` sont les captures originales de BiblIAtheque Importer fournies par Nicolas Choquet, dans l’ordre du mode assisté, de la sélection, de la destination et du résumé.
+
+## Portraits des contributeurs
+
+- Ruby Mignot, [portrait sur le site d’Azote Digitale](https://azotedigitale.com/_astro/ruby.fcbVCeq6.jpg), utilisé pour NodeWorldVR et Gognito.
