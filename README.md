@@ -46,6 +46,10 @@ Dans le livre, R rétablit le cadrage d’origine. L’icône d’aide donne acc
 
 Ouvrir la version publiée en HTTPS dans un navigateur compatible WebXR qui propose `immersive-vr`. Le bouton lunettes apparaît après la détection. Chaque manette affiche un rayon doré qui devient vert sur une cible interactive. Pointer et presser la gâchette pour tourner les pages, entrer, choisir une réponse, ouvrir une mission client ou sortir. Les commandes sont des objets 3D. Les pages se tournent et la maquette grandit ou se replie sans déplacer la caméra du casque. Pour des transitions instantanées, cocher « Réduire les animations » dans l’aide. La position de départ est prévue pour un usage assis ou debout face au livre.
 
+Dans une pièce, le stick gauche permet d’avancer dans la direction du regard, de reculer et de se déplacer latéralement. Le stick droit tourne la vue horizontalement. Le casque contrôle l’inclinaison. La vitesse et les limites sont communes aux modes écran et VR.
+
+Les modèles Touch Plus (Quest 3) des profils WebXR sont intégrés au fichier autonome. Les autres modèles reconnus sont chargés à la demande depuis le dossier `profiles/` du site, fourni par WebXR Input Profiles. Publier tout le dossier `dist/` pour les inclure. Sur téléphone, en suivi des mains ou sans modèle disponible, seuls les rayons de visée restent actifs.
+
 Pour un test sur Quest, une adresse HTTP du réseau local ne suffit pas. Servir le contenu de `dist/` en HTTPS. Contrôler sur le casque la hauteur de la table, la visée des deux manettes, les quatre missions de l’agence, le retour au livre et la sortie de session. Le moteur cible WebGL 2 et le mode VR dépend du navigateur et du matériel.
 
 ## Organisation

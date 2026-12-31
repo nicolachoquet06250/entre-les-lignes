@@ -61,3 +61,32 @@ test('VR · visée, gâchettes indépendantes, perte de suivi et nouvelle sessio
   press(right)
   assert.deepEqual(actions,['answer-1','prev','answer-1'])
 })
+
+test('VR · le panneau reste utilisable quand on marche près du décor',t=>{
+  const engine=new NullEngine()
+  const scene=new Scene(engine)
+  const manager={onXRSessionInit:new Observable(),onXRSessionEnded:new Observable(),
+    onXRFrameObservable:new Observable(),worldScalingFactor:1}
+  const actions=[]
+  const disconnect=connectPointers(scene,manager,a=>actions.push(a),()=>true)
+  t.after(()=>{disconnect();scene.dispose();engine.dispose()})
+  function tile(z,action,group){
+    const mesh=CreatePlane(action,{size:1},scene)
+    mesh.metadata={action}
+    mesh.renderingGroupId=group
+    mesh.position.z=z
+    mesh.computeWorldMatrix(true)
+    return mesh
+  }
+  tile(.2,'enter',0)
+  tile(.4,'student',0)
+  const hud=tile(1,'return',1)
+  const session=new EventTarget()
+  const frame={getPose:()=>({transform:{matrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}})}
+  manager.onXRSessionInit.notifyObservers(session)
+  const press=()=>session.dispatchEvent(Object.assign(new Event('selectstart'),{inputSource:{},frame}))
+  press()
+  hud.setEnabled(false)
+  press()
+  assert.deepEqual(actions,['return','student'])
+})

@@ -1,0 +1,43 @@
+import type { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+
+// Shared floor plan and speed for keyboard, touch and tracked controllers.
+export function walkRoom(position:Vector3,x:number,z:number,yaw:number,dt:number){
+  const d=dt*1.9/Math.max(1,Math.hypot(x,z))
+  const c=Math.cos(yaw),s=Math.sin(yaw)
+  position.x=Math.max(-2.61,Math.min(2.54,position.x+(x*c+z*s)*d))
+  position.z=Math.max(-3.32,Math.min(1.07,position.z+(z*c-x*s)*d))
+}
+
+function axis(value=0){
+  return Math.sign(value)*Math.max(0,Math.abs(value)-.15)/.85
+}
+
+export function sticks(sources:ArrayLike<XRInputSource>){
+  let x=0,z=0,turn=0
+  for(const source of Array.from(sources)){
+    const pad=source.gamepad
+    if(!pad||source.hand||source.targetRayMode!=='tracked-pointer'||pad.connected===false)continue
+    // xr-standard reserves 0/1 for the touchpad even when it is absent.
+    const i=pad.axes.length>=4?2:0
+    if(!i && pad.mapping==='xr-standard')continue
+    if(source.handedness==='right')turn=axis(pad.axes[i])
+    else {x=axis(pad.axes[i]);z=-axis(pad.axes[i+1])}
+  }
+  return {x,z,turn}
+}
+
+export function controllerProfile(source:XRInputSource,profiles:Record<string,{path:string}>,ua:string){
+  if(source.targetRayMode!=='tracked-pointer'||!source.gripSpace||!source.gamepad||
+    source.hand||source.handedness==='none')return
+  // Standalone headsets also report Android and Mobile.
+  const headset=/Quest|OculusBrowser|Pico|Wolvic|Vive|Galaxy XR|Android XR/i.test(ua)
+  if(!headset && /Android|iPhone|iPad|Mobile/i.test(ua))return
+  // Older Quest browsers can expose only a backwards-compatible Touch profile.
+  if(/Quest 3S?\b/i.test(ua)&&!source.profiles.some(id=>id.startsWith('meta-quest-touch-'))){
+    return 'meta-quest-touch-plus'
+  }
+  for(const id of source.profiles){
+    if(id.startsWith('generic-')||id.includes('hand')||!Object.hasOwn(profiles,id))continue
+    return profiles[id].path.split('/')[0]
+  }
+}

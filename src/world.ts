@@ -15,6 +15,7 @@ import { createSky } from './sky'
 import { Book } from './book'
 import { apartment } from './apartment'
 import { diorama } from './diorama'
+import { walkRoom } from './xrControls'
 import { Headset } from './headset'
 import { pages } from './chapters'
 import { picksFor, type State } from './session'
@@ -53,6 +54,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   const base=desk.shade(2.05,.489,.03,4.65,4.26)
   let mini=diorama(scene,s.level)
   let current=s.level,inside=0,zoom=1,aimX=0,aimY=0,tilt=0,pan=0
+  let vrYaw=0
   let yaw=.041,pitch=.058,moveX=0,moveZ=0,preparing=false
   const position=initial.clone()
   const held=new Set<string>()
@@ -71,6 +73,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   }
   function recenter(){
     wake()
+    vrYaw=0
     position.copyFrom(initial);pitch=.058;yaw=.041
     aimX=aimY=tilt=pan=0;zoom=1
     held.clear()
@@ -161,7 +164,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     desk.root.setEnabled(inside<.945)
     book.model.root.setEnabled(inside<.946)
     const readingAngle=compact?.872:.78
-    sky.frame(s.xr||preparing?0:1-inside,readingAngle,compact)
+    sky.frame(s.xr||preparing?0:1-inside,readingAngle,compact,s.xr?vrYaw:0)
     if(s.xr){
       const eye=headset.eye()
       const scale=.123
@@ -173,8 +176,12 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
       // Animate the model around the tracked viewer, never the headset camera.
       const size=lerp(scale,2.22,inside)
       root.scaling.set(size,size*Math.max(.001,fold),size)
-      Vector3.LerpToRef(anchor.scale(scale).add(origin),V(0,-.212,3.55),inside,root.position)
-      root.rotation.y=0
+      // Apply the inverse virtual walk to the room. Physical head and grip
+      // poses, the HUD and the ray casts stay in the same tracking space.
+      const x=initial.x-position.x,z=3.55+initial.z-position.z
+      const c=Math.cos(vrYaw),sn=Math.sin(vrYaw)
+      Vector3.LerpToRef(anchor.scale(scale).add(origin),V(x*c-z*sn,-.212,z*c+x*sn),inside,root.position)
+      root.rotation.y=-vrYaw
       return
     }
     if(preparing)return
@@ -197,15 +204,20 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     camera.setTarget(Vector3.Lerp(origin,position.add(look.scale(4)),inside))
   }
   function walk(dt:number) {
-    if(!s.inside||s.panel||s.xr)return
+    if(!s.inside||s.panel||s.busy)return
+    if(s.xr){
+      const input=headset.controls()
+      if(!input)return
+      vrYaw+=dt*1.43*input.turn
+      walkRoom(position,input.x,input.z,vrYaw+input.heading,dt)
+      return
+    }
     const key=(...codes:string[])=>Number(codes.some(c=>held.has(c)))
     const sx=moveX+key('d')-key('q','a')
     const sz=moveZ+key('z','w')-key('s')
     yaw+=dt*1.43*(key('arrowright')-key('arrowleft'))
     pitch=clamp(pitch+dt*(key('arrowup')-key('arrowdown')),-1.23,1.19)
-    const d=dt*1.9/Math.max(1,Math.hypot(sx,sz))
-    position.x=clamp(position.x+(sx*Math.cos(yaw)+sz*Math.sin(yaw))*d,-2.61,2.54)
-    position.z=clamp(position.z+(sz*Math.cos(yaw)-sx*Math.sin(yaw))*d,-3.32,1.07)
+    walkRoom(position,sx,sz,yaw,dt)
   }
   function pick(e:PointerEvent){
     const rect=canvas.getBoundingClientRect()

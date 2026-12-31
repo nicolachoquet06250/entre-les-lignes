@@ -2,6 +2,8 @@ import { WebXRDefaultExperience } from '@babylonjs/core/XR/webXRDefaultExperienc
 import { WebXRState } from '@babylonjs/core/XR/webXRTypes'
 import '@babylonjs/core/XR/webXRManagedOutputCanvas'
 import '@babylonjs/core/XR/motionController/webXRGenericMotionController'
+import { connectModels } from './xrModels'
+import { sticks } from './xrControls'
 import { connectPointers } from './xrPointers'
 import type { Scene } from '@babylonjs/core/scene'
 import { Model, button, V } from './model'
@@ -25,9 +27,10 @@ export class Headset {
         disablePointerSelection:true
       })
       if(!this.xr.renderTarget)return
+      connectModels(this.xr)
       this.disconnect=connectPointers(this.scene,this.xr.baseExperience.sessionManager,action=>{
         if(this.s.xr&&!this.s.busy)this.send(action)
-      })
+      },()=>this.s.inside)
       this.xr.baseExperience.onStateChangedObservable.add(status=>{
         if(status===WebXRState.IN_XR||status===WebXRState.NOT_IN_XR){
           this.s.xr=status===WebXRState.IN_XR
@@ -38,6 +41,12 @@ export class Headset {
       })
       this.s.xrAvailable=true
     }catch{this.s.xrAvailable=false}
+  }
+  controls(){
+    const base=this.xr?.baseExperience
+    const session=base?.sessionManager.session
+    if(!base||!session||session.visibilityState!=='visible')return
+    return {...sticks(session.inputSources),heading:base.camera.rotationQuaternion.toEulerAngles().y}
   }
   async toggle(){
     if(!this.xr || !this.s.xrAvailable){this.s.panel='help';return}
@@ -83,6 +92,7 @@ export class Headset {
         clients.forEach((cl,i)=>tile('level-'+chapters.indexOf(cl),cl.title,(i-1.5)*.255,.27,.24,.071))
       }
     }
+    for(const mesh of hud.root.getChildMeshes())mesh.renderingGroupId=1
     hud.root.position.copyFrom(V(0,this.eye(),0))
   }
   eye(){

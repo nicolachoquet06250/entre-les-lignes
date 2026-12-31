@@ -10,6 +10,7 @@ function pointer(scene:Scene){
   const beam=CreateCylinder('Rayon VR',{height:1,diameter:.003,tessellation:8},scene)
   const dot=CreateSphere('Cible VR',{diameter:.014,segments:6},scene)
   const mat=new StandardMaterial('Visée VR',scene)
+  beam.renderingGroupId=dot.renderingGroupId=1
   mat.disableLighting=true
   beam.material=dot.material=mat
   beam.isPickable=dot.isPickable=false
@@ -31,7 +32,7 @@ function pointer(scene:Scene){
 
 // Read the session's current sources, including controllers already present
 // at startup. Native selectstart works without a vendor gamepad profile.
-export function connectPointers(scene:Scene,manager:WebXRSessionManager,send:(action:string)=>void){
+export function connectPointers(scene:Scene,manager:WebXRSessionManager,send:(action:string)=>void,inside=()=>false){
   const pointers=new Map<XRInputSource,ReturnType<typeof pointer>>()
   const ray=new Ray(Vector3.Zero(),Vector3.Zero())
   function aim(frame:XRFrame,source:XRInputSource){
@@ -41,7 +42,10 @@ export function connectPointers(scene:Scene,manager:WebXRSessionManager,send:(ac
     const m=pose.transform.matrix
     ray.origin.set(m[12],m[13],-m[14]).scaleInPlace(manager.worldScalingFactor)
     ray.direction.set(-m[8],-m[9],m[10]).normalize()
-    return scene.pickWithRay(ray,mesh=>mesh.isPickable && mesh.isVisible && mesh.isEnabled() && !!mesh.metadata?.action)
+    const hud=scene.pickWithRay(ray,mesh=>mesh.renderingGroupId===1 && mesh.isPickable && mesh.isVisible && mesh.isEnabled() && !!mesh.metadata?.action)
+    if(hud?.hit)return hud
+    return scene.pickWithRay(ray,mesh=>mesh.isPickable && mesh.isVisible && mesh.isEnabled() &&
+      !!mesh.metadata?.action && !(inside() && mesh.metadata.action==='enter'))
   }
   function select(event:XRInputSourceEvent){
     const action=aim(event.frame,event.inputSource)?.pickedMesh?.metadata?.action
