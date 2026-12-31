@@ -2,6 +2,7 @@ import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTextur
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import type { Scene } from '@babylonjs/core/scene'
+import logoUrl from './nicovers06.png'
 import type { Chapter } from './chapters'
 
 export type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number) => void
@@ -104,6 +105,27 @@ function coastline(c: CanvasRenderingContext2D, y: number, color: string) {
   c.restore()
 }
 
+// The text-free icon from https://nicovers06.fr/assets/logos/app-512.png
+// has a #181818 background. Use its contrast as ink coverage, including
+// the antialiased edges and the cutouts inside the headset.
+const logo = document.createElement('canvas')
+export async function prepareCoverLogo() {
+  const icon = new Image()
+  icon.src = logoUrl
+  await icon.decode()
+  logo.width = 332
+  logo.height = 262
+  const ctx = logo.getContext('2d')!
+  ctx.drawImage(icon, -90, -125)
+  const pixels = ctx.getImageData(0, 0, logo.width, logo.height)
+  const data = pixels.data
+  for (let i=0; i<data.length; i+=4) {
+    data[i+3] = (data[i]-24)*255/(255-24)
+    data[i] = data[i+1] = data[i+2] = 255
+  }
+  ctx.putImageData(pixels, 0, 0)
+}
+
 export const cover: Paint = (c,w,h) => {
   const rng=random(12)
   c.fillStyle=ink
@@ -121,7 +143,7 @@ export const cover: Paint = (c,w,h) => {
   c.textAlign='center'
   c.font=sans(32)
   c.fillText('N I C O L A S    C H O Q U E T',w/2,190)
-  ornament(c,w/2,320,58,'#ffdc96')
+  c.drawImage(logo,w/2-114,225,228,180)
   c.font=serif(156)
   c.fillText('Entre les',w/2,552)
   c.font=serif(194,true)

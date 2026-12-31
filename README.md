@@ -40,7 +40,7 @@ La compilation vérifie les types et régénère deux copies identiques du livre
 | Rejouer | R ou bouton de reprise | Bouton de reprise |
 | Sortir d’une pièce | Échap ou Retour au livre | Retour au livre |
 
-Dans le livre, R rétablit le cadrage d’origine. L’icône d’aide donne accès aux bruitages et à la réduction des animations. Le mode silencieux est activé au premier lancement. La sauvegarde des réponses utilise la clé locale `entre-les-lignes.1` si le navigateur autorise le stockage. La persistance des fichiers ouverts en local dépend du navigateur.
+Dans le livre, R rétablit le cadrage d’origine. L’icône d’aide donne accès aux bruitages et à la réduction des animations. Le mode silencieux est activé au premier lancement. Activer le son ajoute un léger ressac et des cris de mouettes espacés, générés localement avec Web Audio. La sauvegarde des réponses utilise la clé locale `entre-les-lignes.1` si le navigateur autorise le stockage. La persistance des fichiers ouverts en local dépend du navigateur.
 
 ## Réalité virtuelle
 

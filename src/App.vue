@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ArrowDownRight, ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, ExternalLink, FileText, Glasses, List, Maximize, RotateCcw, Volume2, VolumeX, X } from 'lucide-vue-next'
 import { chapters, clients, pages, portrait } from './chapters'
 import { initialState, pageOf, picksFor, take } from './session'
+import { prepareCoverLogo } from './art'
 import { createWorld } from './world'
 import { Sounds } from './sound'
 
@@ -29,6 +30,11 @@ const contacts=[
   ['ArduinoBlock Studio','https://nicolachoquet06250.github.io/arduino-block-studio/']
 ]
 
+function toggleSound(){
+  state.muted=!state.muted
+  sounds.setEnabled(!state.muted)
+  play('tap')
+}
 function play(kind:Parameters<Sounds['play']>[0]){if(!state.muted)sounds.play(kind)}
 function go(to:number,enterLevel?:number){
   if(state.busy||to< -1||to>=pages.length)return
@@ -132,7 +138,8 @@ watch(()=>state.inside,()=>{release();miniPanel.value=false})
 onMounted(async()=>{
   window.addEventListener('keydown',handleKey)
   try {
-    await Promise.all(['600 24px Inter','400 24px Inter','500 36px "EB Garamond"','italic 500 36px "EB Garamond"'].map(f=>document.fonts.load(f)))
+    const fonts=['600 24px Inter','400 24px Inter','500 36px "EB Garamond"','italic 500 36px "EB Garamond"'].map(f=>document.fonts.load(f))
+    await Promise.all([...fonts,prepareCoverLogo()])
     if(canvas.value)world=createWorld(canvas.value,state,send)
   }catch(error){
     console.error(error)
@@ -162,7 +169,7 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
         <nav aria-label="Outils">
           <button class="paper contents" aria-label="Sommaire" @click="state.panel='contents'"><List/><span>Sommaire</span></button>
           <button v-if="!state.inside" class="paper cv" aria-label="Lire le CV" @click="state.panel='resume'"><FileText/><span>Lire le CV</span></button>
-          <button class="paper icon audio" :aria-label="state.muted?'Activer le son':'Couper le son'" :title="state.muted?'Activer le son':'Couper le son'" @click="state.muted=!state.muted;play('tap')"><VolumeX v-if="state.muted"/><Volume2 v-else/></button>
+          <button class="paper icon audio" :aria-label="state.muted?'Activer le son':'Couper le son'" :title="state.muted?'Activer le son':'Couper le son'" @click="toggleSound()"><VolumeX v-if="state.muted"/><Volume2 v-else/></button>
           <button v-if="state.xrAvailable" class="paper icon" aria-label="Entrer en VR" title="Entrer en VR" @click="send('vr')"><Glasses/></button>
           <button class="paper icon" aria-label="Aide et réglages" title="Aide et réglages" @click="state.panel='help'"><CircleHelp/></button>
         </nav>
@@ -283,7 +290,7 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
         <p v-if="state.xrAvailable">Utilise le bouton lunettes. Vise les pages et les commandes avec ta manette, puis presse la gâchette pour valider. Dans une pièce, utilise le stick gauche pour marcher et le droit pour tourner. Sur Quest, le bouton B de la manette droite ramène au livre ou, en lecture, à la page précédente.</p>
         <p v-else>Le mode VR nécessite un navigateur WebXR compatible et un site servi en HTTPS, ou localhost. Une fois la session disponible, le bouton lunettes apparaît dans la barre du haut.</p>
         <label><input type="checkbox" v-model="state.reduced"/> Réduire les animations</label>
-        <label><input type="checkbox" :checked="!state.muted" @change="state.muted=!state.muted;play('tap')"/> Bruitages</label>
+        <label><input type="checkbox" :checked="!state.muted" @change="toggleSound()"/> Bruitages et ambiance marine</label>
         <button class="row" @click="state.panel='resume'">Lire le CV <FileText/></button>
         <button class="row" @click="state.panel='contact'">Projets et liens <ExternalLink/></button>
         <p class="note">Les expériences reprennent mon parcours. Les décors, les incidents et les dialogues sont des reconstitutions imaginées pour le jeu.</p>

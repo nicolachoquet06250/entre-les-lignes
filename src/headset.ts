@@ -100,6 +100,9 @@ export class Headset {
       }
     }
     for(const mesh of hud.root.getChildMeshes())mesh.renderingGroupId=1
+    // Tilt the panel towards the eyes around the tracking origin. Its
+    // interactive meshes follow the same transform as the printed labels.
+    hud.root.rotation.x=s.inside?.35:.27
     hud.root.position.copyFrom(V(0,this.eye(),0))
   }
   eye(){
