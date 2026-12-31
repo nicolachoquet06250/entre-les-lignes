@@ -438,7 +438,7 @@ onUnmounted(()=>{disconnect();window.removeEventListener('pagehide',disconnect);
         <h2>Le livre</h2>
         <p>Fais glisser une page, clique sur un onglet ou utilise les flèches ← et →. La molette ajuste le zoom. Clique sur la maquette ou appuie sur Entrée pour la visiter.</p>
         <h2>À taille réelle</h2>
-        <p>Glisse pour regarder autour de toi. Déplace-toi avec ZQSD, WASD ou le joystick tactile. Choisis une réponse avec la souris, le doigt ou les touches 1, 2 et 3.</p>
+        <p>Sur le livre, écarte deux doigts à gauche ou à droite pour agrandir la page correspondante. Rapproche-les pour recentrer le livre. Glisse pour regarder autour de toi. Déplace-toi avec ZQSD, WASD ou le joystick tactile. Choisis une réponse avec la souris, le doigt ou les touches 1, 2 et 3.</p>
         <p>Dans l’atelier, pointe le télescope, le micro ou la bibliothèque pour ta première prise. À l’agence, tu peux aussi déplacer le moniteur directement sur la maquette.</p>
         <p>Échap te ramène au livre. La touche R relance le défi. M ouvre le sommaire. Les choix validés sont enregistrés sur cet appareil lorsque le navigateur l’autorise.</p>
         <h2>Réalité virtuelle</h2>

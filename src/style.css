@@ -96,7 +96,7 @@ footer{top:auto;bottom:calc(3.2vh + env(safe-area-inset-bottom));display:grid;gr
 .answers button{border:1px solid #1b20544a;min-height:46px;line-height:1.33;border-radius:13px;padding:10px 11px;background:#fffaf2;flex:1}
 .answers button:hover,.answers button:focus-visible{background:var(--ink);color:var(--paper)}
 .missionTools{position:absolute;right:var(--pad);bottom:6vh;flex-direction:column}
-.stick{display:none;position:absolute;width:84px;height:84px;bottom:7vh;left:var(--pad);border:1px solid #ffffffe0;border-radius:50%;background:#1b20545a;touch-action:none}
+.stick{display:none;position:absolute;width:84px;height:84px;bottom:7vh;right:var(--pad);border:1px solid #ffffffe0;border-radius:50%;background:#1b20545a;touch-action:none}
 .stick i{width:33px;height:33px;border-radius:50%;background:var(--paper)}
 @media(hover:hover){
   .paper:hover,.page:hover .circle{background:#fff;transform:translateY(-2px)}
@@ -104,7 +104,10 @@ footer{top:auto;bottom:calc(3.2vh + env(safe-area-inset-bottom));display:grid;gr
   .explore:hover svg:last-child{transform:translateX(4px)}
   .dots button:hover span{background:white}
 }
-@media(pointer:coarse){.stick{display:grid;place-items:center}}
+@media(pointer:coarse){
+  .stick{display:grid;place-items:center}
+  .missionTools{left:var(--pad);right:auto}
+}
 @media(max-width:950px){
   nav{gap:7px}.paper span{display:none}.paper:not(.back){width:44px;padding:0;min-height:44px;height:44px}
   .pageName{display:none}.explore{min-height:51px;font-size:14px;padding:0 19px}
@@ -193,3 +196,7 @@ footer{top:auto;bottom:calc(3.2vh + env(safe-area-inset-bottom));display:grid;gr
 .social small{position:absolute;right:-3px;top:-4px;border-radius:50%;background:#ffdc96;color:var(--ink);padding:3px;min-width:19px}
 @media(max-width:540px){.brand span{display:none}.back{font-size:0;gap:0}header nav{gap:4px}}
 @media(max-width:390px){header .back{padding:0 10px}header nav .paper:not(.back){width:36px;height:36px;min-height:36px}}
+@media(pointer:coarse) and (aspect-ratio > 93/100){
+  .challenge{max-width:calc(100% - 2 * (var(--pad) + 92px))}
+}
+canvas[data-page-focus] ~ .reading :is(.mobile-title,.mobile-story){display:none}

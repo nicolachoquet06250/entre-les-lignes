@@ -15,7 +15,8 @@ import '@babylonjs/core/Engines/Extensions/engine.dynamicTexture'
 import { clamp, V } from './model'
 import { createSky } from './sky'
 import { flipThrough } from './flip'
-import { Book } from './book'
+import { Book, width as pageWidth } from './book'
+import { PagePinch } from './pagePinch'
 import { readingRoom, deskHeight } from './readingRoom'
 import { apartment } from './apartment'
 import { diorama } from './diorama'
@@ -83,6 +84,15 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     return {page,inside,x:point.x,z:point.z,y:head?.y??(inside?position.y:0),yaw:Math.atan2(Math.sin(angle),Math.cos(angle))}
   }
   let tween: {start:number;duration:number;apply:(f:number)=>void;done:()=>void}|undefined
+  const pinch=new PagePinch()
+  let pageSide=0,pageOffset=0
+  function framePage(side:number){
+    pageSide=side
+    canvas.toggleAttribute('data-page-focus',side!==0)
+    aimX=aimY=0
+    zoom=1
+    wake()
+  }
   let drag: {x:number;y:number;action:string;start:number;id:number;mode:'tap'|'turn'|'rotate'|'look';yaw:number;pitch:number}|undefined
   const headset=new Headset(scene,s,send,()=>{
     preparing=false
@@ -101,6 +111,9 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   }
   function recenter(){
     wake()
+    pinch.clear()
+    pageOffset=0
+    framePage(0)
     vrYaw=0
     position.copyFrom(initial);pitch=.058;yaw=.041
     aimX=aimY=tilt=pan=0;zoom=1
@@ -198,6 +211,9 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   let clockSecond=Math.floor(Date.now()/1000)
   function update(dt:number,ambientTime=0){
     const turning=book.index!==book.next
+    if(pageSide&&(turning||s.index<0||s.xr||preparing))framePage(0)
+    pageOffset=lerp(pageOffset,pageSide,s.reduced?1:1-Math.exp(-dt*12))
+    if(Math.abs(pageOffset-pageSide)<.001)pageOffset=pageSide
     const angle=turning?smooth(book.progress):0
     const closed=lerp(Number(book.index<0),Number(book.next<0),angle)
     const shown=turning&&book.progress>=.5?book.next:book.index
@@ -261,10 +277,14 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     root.scaling.set(scale,scale*Math.max(.001,fold),scale)
     root.rotation.y=(1-inside)*(.065+pan*.43)
     // Fit the near corners as well as the spine on narrow or landscape viewports.
-    const dist=Math.max(9.92,2.02+(6.48-closed*2.72)/(Math.min(1.7,ratio)*.57))*zoom
+    const fullDistance=Math.max(9.92,2.02+(6.48-closed*2.72)/(Math.min(1.7,ratio)*.57))*zoom
+    // Shift both eye and target so the selected leaf stays square to the viewer.
+    const amount=Math.abs(pageOffset)
+    const center=focus+pageOffset*pageWidth/2
+    const dist=lerp(fullDistance,Math.max(7.7,1.7+5.35/ratio),amount)
     const elevation=readingAngle+tilt*.082
-    const origin=V(focus,.46,compact?.29:.37)
-    const eye=V(focus+pan*1.35,Math.sin(elevation)*dist+.46,.37-Math.cos(elevation)*dist)
+    const origin=V(center,.46,lerp(compact?.29:.37,-.35,amount))
+    const eye=V(center+pan*1.35,Math.sin(elevation)*dist+.46,.37-Math.cos(elevation)*dist)
     camera.fov=lerp(.814,compact?1.35:1.13,inside)
     camera.position.copyFrom(Vector3.Lerp(eye,position,inside))
     const look=V(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
@@ -301,7 +321,23 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   }
   function pointerDown(e:PointerEvent) {
     wake()
-    if(s.xr||s.busy||s.panel||drag||e.button!==0)return
+    if(s.xr||s.panel||e.button!==0)return
+    if(e.pointerType==='touch'&&!s.inside&&s.index>=0&&(!s.busy||drag?.mode==='turn')){
+      const rect=canvas.getBoundingClientRect()
+      if(pinch.down(e,rect.left+rect.width/2)){
+        canvas.setPointerCapture(e.pointerId)
+        if(drag?.mode==='turn'){
+          book.show(book.index)
+          s.busy=false
+          s.level=levelAt(book.index)
+          refresh()
+        }
+        drag=undefined
+        aimX=aimY=0
+        return
+      }
+    }
+    if(s.busy||drag)return
     canvas.setPointerCapture(e.pointerId)
     drag={x:e.clientX,y:e.clientY,id:e.pointerId,action:pick(e)?.action??'',start:performance.now(),
       yaw,pitch,mode:s.inside?'look':'tap'}
@@ -310,6 +346,10 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   function pointerMove(e:PointerEvent){
     wake()
     if(s.xr||s.panel)return
+    if(e.pointerType==='touch'&&!s.inside){
+      const side=pinch.move(e)
+      if(side!==undefined&&!s.busy&&s.index>=0)framePage(side)
+    }
     if(!drag) {
       if(s.busy||e.pointerType==='touch')return
       if(!s.reduced){
@@ -346,6 +386,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     }
   }
   function pointerEnd(e:PointerEvent){
+    pinch.end(e.pointerId)
     if(!drag||drag.id!==e.pointerId)return
     const d=drag
     drag=undefined
@@ -372,7 +413,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   window.addEventListener('resize',resize,opts)
   window.addEventListener('keydown',e=>{if(!s.panel)held.add(e.key.toLowerCase())},opts)
   window.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()),opts)
-  window.addEventListener('blur',()=>{held.clear();moveX=moveZ=0},opts)
+  window.addEventListener('blur',()=>{pinch.clear();held.clear();moveX=moveZ=0},opts)
   resize();illuminate();refresh();update(0)
   void headset.prepare()
   let hadReaders=false
@@ -386,7 +427,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
       if(mini.m.root.isEnabled()&&!document.hidden)redraw=Math.max(redraw,1)
     }
     if(!s.xr && !preparing && !flipping && !tween && !drag && !moveX && !moveZ && !held.size &&
-      Math.abs(pan-aimX)+Math.abs(tilt-aimY)<.00025 && redraw===0 &&
+      pageOffset===pageSide && Math.abs(pan-aimX)+Math.abs(tilt-aimY)<.00025 && redraw===0 &&
       (s.reduced||document.hidden||now-lastFrame<1000/24)) return
     if(!s.xr&&redraw>0&&scene.isReady()) redraw--
     const dt=clamp(engine.getDeltaTime()*.001,0,.065)
