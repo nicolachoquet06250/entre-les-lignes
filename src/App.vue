@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import SalonPanel from './SalonPanel.vue'
+import {createSalon} from './salon'
 import { prepareArtwork, artwork } from './projectArt'
 import { prepareGallery, slides, nextSlide } from './sophGallery'
 import { projectSites } from './projectSites'
 import { desktopAction } from './desktop'
 import { bookmarkColor } from './theme'
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, ExternalLink, FileText, Glasses, Globe, Images, List, Maximize, RotateCcw, Volume2, VolumeX, X } from 'lucide-vue-next'
+import { computed, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
+import { Users, Mic, ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, ExternalLink, FileText, Glasses, Globe, Images, List, Maximize, RotateCcw, Volume2, VolumeX, X } from 'lucide-vue-next'
 import { chapters, rooms, roomLabel, pages, contentsIndex, guestbookIndex, projectIndex, firstProject, directoryFor, portrait, levelAt, experiences } from './chapters'
 import { initialState, pageOf, picksFor, take } from './session'
 import { logos, prepareLogos } from './logos'
@@ -103,6 +105,24 @@ function go(to:number,enterLevel?:number){
   else {state.index=to;state.level=levelAt(to);visit()}
 }
 const guestApi=import.meta.env.VITE_GUESTBOOK_API_URL?.trim().replace(/\/+$/,'')
+const salon=shallowRef<ReturnType<typeof createSalon>>()
+const room=computed(()=>salon.value?.state)
+function openSalon(){
+  salon.value??=createSalon(guestApi,()=>world?.pose()??{
+    page:pages[state.index]?.id??'cover',inside:state.inside,x:0,y:0,z:0,yaw:0
+  })
+  state.panel='salon'
+}
+watch(room,current=>{
+  state.desktop.room=current?.code??''
+  state.desktop.mic=current?.mic??false
+  world?.wake()
+},{deep:true})
+function visitReader(index:number,inside:boolean){
+  const level=levelAt(index)
+  go(index,inside&&pages[index]?.id===chapters[level].id?level:undefined)
+}
+function disconnect(){salon.value?.leave()}
 async function loadGuestbook(){
   const guest=pages[guestbookIndex]
   try{
@@ -119,6 +139,8 @@ async function loadGuestbook(){
 function send(action:string){
   if(state.busy)return
   if(state.xr&&desktopAction(state.desktop,action))return
+  if(action==='mic')return void salon.value?.toggleMic()
+  if(action==='disconnect')return disconnect()
   if(action==='enter'&&spread.value.recommendation){
     if(state.xr)go(guestbookIndex)
     else state.panel='guestbook'
@@ -228,19 +250,20 @@ watch(()=>state.panel,(val)=>{
 watch(()=>state.inside,()=>{release();miniPanel.value=false})
 
 onMounted(async()=>{
+  window.addEventListener('pagehide',disconnect)
   window.addEventListener('keydown',handleKey)
   window.addEventListener('popstate',restorePage)
   try {
     const fonts=['600 24px Inter','400 24px Inter','500 36px "EB Garamond"','italic 500 36px "EB Garamond"'].map(f=>document.fonts.load(f))
     await Promise.all([loadGuestbook(),...fonts,prepareCoverLogo(),prepareLogos(),prepareGallery(),prepareArtwork()])
-    if(canvas.value)world=createWorld(canvas.value,state,send)
+    if(canvas.value)world=createWorld(canvas.value,state,send,()=>room.value?.people??[])
   }catch(error){
     console.error(error)
     state.fallback=true
     state.warning='La 3D est indisponible. Le CV et les défis restent accessibles en lecture simple.'
   }finally{state.ready=true}
 })
-onUnmounted(()=>{window.removeEventListener('popstate',restorePage);window.removeEventListener('keydown',handleKey);world?.dispose();sounds.dispose()})
+onUnmounted(()=>{disconnect();window.removeEventListener('pagehide',disconnect);window.removeEventListener('popstate',restorePage);window.removeEventListener('keydown',handleKey);world?.dispose();sounds.dispose()})
 </script>
 
 <template>
@@ -251,7 +274,7 @@ onUnmounted(()=>{window.removeEventListener('popstate',restorePage);window.remov
     <template v-else>
       <header>
         <button v-if="state.inside" class="paper back" @click="send('return')"><ArrowLeft/>Retour au livre</button>
-        <button v-else class="brand" title="Revenir au prologue" @click="go(0)">
+        <button v-else class="brand" aria-label="Revenir au prologue" title="Revenir au prologue" @click="go(0)">
           <svg width="48" height="48" viewBox="0 0 52 52" fill="none" aria-hidden="true">
             <path d="M25.8 43C21 37 10 34 3 35V12q14 1 23 10 10-10 23-10v23q-15 0-23 8Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
             <path d="M26 22v20M8 19q9 1 14 7m-14-1q8 1 14 7m22-13q-9 1-14 7m14-1q-8 1-14 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
@@ -263,6 +286,9 @@ onUnmounted(()=>{window.removeEventListener('popstate',restorePage);window.remov
           <button v-if="state.index!==contentsIndex" class="paper contents" aria-label="Retour au sommaire" title="Retour au sommaire" @click="send('contents')"><List/><span>{{state.index>contentsIndex||state.inside?'Retour au sommaire':'Sommaire'}}</span></button>
           <button v-else class="paper contents" aria-label="Liste des pages" @click="state.panel='contents'"><List/><span>Liste des pages</span></button>
           <button v-if="!state.inside" class="paper cv" aria-label="Lire le CV" @click="state.panel='resume'"><FileText/><span>Lire le CV</span></button>
+          <button class="paper icon social" :class="{connected:room?.code,live:room?.mic}" aria-label="Lecture à plusieurs" :title="room?.code?'Salon '+room.code:'Lecture à plusieurs'" @click="openSalon">
+            <Mic v-if="room?.mic"/><Users v-else/><small v-if="room?.code">{{room.people.length+1}}</small>
+          </button>
           <button class="paper icon audio" :aria-label="state.muted?'Activer le son':'Couper le son'" :title="state.muted?'Activer le son':'Couper le son'" @click="toggleSound()"><VolumeX v-if="state.muted"/><Volume2 v-else/></button>
           <button v-if="state.xrAvailable" class="paper icon" aria-label="Entrer en VR" title="Entrer en VR" @click="send('vr')"><Glasses/></button>
           <button class="paper icon" aria-label="Aide et réglages" title="Aide et réglages" @click="state.panel='help'"><CircleHelp/></button>
@@ -343,10 +369,11 @@ onUnmounted(()=>{window.removeEventListener('popstate',restorePage);window.remov
         </article>
       </section>
     </template>
-    <dialog ref="dialog" class="sheet" :class="state.panel==='gallery'?'gallery':'drawer'" aria-labelledby="panelTitle" @cancel.prevent="state.panel=''" @click="e=>{if(e.target===dialog && e.clientX<dialog!.getBoundingClientRect().left)state.panel=''}">
+    <dialog ref="dialog" class="sheet" :class="state.panel==='gallery'?'gallery':'drawer'" :aria-labelledby="state.panel==='salon'?'salonTitle':'panelTitle'" @cancel.prevent="state.panel=''" @click="e=>{if(e.target===dialog && e.clientX<dialog!.getBoundingClientRect().left)state.panel=''}">
       <div class="drawer-head">
         <b>Entre les lignes</b><button title="Fermer" aria-label="Fermer" @click="state.panel=''"><X/></button>
       </div>
+      <SalonPanel v-if="salon" v-show="state.panel==='salon'" :salon="salon" @visit="visitReader"/>
       <template v-if="state.panel==='gallery'">
         <h1 id="panelTitle">{{ illustration?spread.title:'Soph IA · '+slides[slide].title }}</h1>
         <div class="picture" :class="{zoomed}" :key="slide">

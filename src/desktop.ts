@@ -9,7 +9,7 @@ type Control={
   disabled?:boolean,selected?:boolean,section?:number
 }
 export function desktopState(){
-  return {menu:false,small:false,status:'open' as 'open'|'minimized'|'closed'}
+  return {room:'',mic:false,menu:false,small:false,status:'open' as 'open'|'minimized'|'closed'}
 }
 type Desktop=ReturnType<typeof desktopState>
 
@@ -60,6 +60,12 @@ const menuItems:Control[]=[
   {action:'contents',label:'Sommaire',x:38,y:396,w:485,h:85},
   {action:'quit',label:'Quitter la VR',x:38,y:490,w:485,h:85}
 ]
+function menuControls(d:Desktop):Control[]{
+  if(!d.room)return menuItems
+  return [...menuItems,
+    {action:'mic',label:d.mic?'Couper le micro':'Activer le micro',x:38,y:117,w:485,h:80},
+    {action:'disconnect',label:'Quitter le salon',x:38,y:208,w:485,h:80}]
+}
 function tasks(muted:boolean):Control[]{
   return [
     {action:'start',label:'Démarrer',x:12,y:612,w:106,h:82},
@@ -72,7 +78,7 @@ function tasks(muted:boolean):Control[]{
 // Screen-space hit rectangles follow the window when it changes size.
 export function desktopControls(index:number,muted:boolean,d=desktopState()){
   const controls=tasks(muted)
-  if(d.menu)return [...controls,...menuItems]
+  if(d.menu)return [...controls,...menuControls(d)]
   if(d.status!=='open')return controls
   const {x,y,scale}=placement(d.small)
   return controls.concat(windowControls(index).map(b=>({...b,
@@ -213,9 +219,9 @@ export function paintDesktop(c:CanvasRenderingContext2D,index:number,muted:boole
   }
   if(d.menu){
     box(0,0,width,taskY,0,'#10143370')
-    box(18,193,525,400,24,'#edf0ff')
-    text('Nicolas Choquet',58,250,38,violet,430)
-    for(const b of menuItems){
+    box(18,d.room?14:193,525,d.room?579:400,24,'#edf0ff')
+    text(d.room?'Salon '+d.room:'Nicolas Choquet',58,d.room?65:250,38,violet,430)
+    for(const b of menuControls(d)){
       box(b.x,b.y,b.w,b.h,14,hot(b.action)?'#c5c6ff':'#fff')
       text(b.label,b.x+26,b.y+44,34,b.action==='quit'?'#983047':violet,395)
       text('›',b.x+427,b.y+41,49,violet,32)

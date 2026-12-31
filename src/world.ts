@@ -1,3 +1,5 @@
+import { readers } from './readers'
+import type { Person, Pose } from './salon'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
@@ -30,7 +32,7 @@ const anchor=V(2.02,.493,.16)
 const initial=V(-.29,1.79,-3.31)
 const forward=V(0,0,1)
 
-export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string)=>void) {
+export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string)=>void,people:()=>Person[]=()=>[]) {
   const engine=new Engine(canvas,true,{stencil:true,alpha:true,preserveDrawingBuffer:false,premultipliedAlpha:true})
   const scene=new Scene(engine)
   scene.clearColor=new Color4(.42,.73,.96,1)
@@ -70,6 +72,16 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   const signal=new AbortController()
   let hoverAt=0, redraw=12
   const wake=()=>{redraw=10}
+  const drawReaders=readers(scene,office,wake)
+  function pose():Pose{
+    const page=pages[s.index]?.id??'cover'
+    const head=s.xr?headset.headPosition():undefined
+    const direction=s.xr?(headset.controls()?.heading??0):yaw
+    const inside=s.inside
+    const point=inside?position:head?Vector3.TransformCoordinates(head,office.computeWorldMatrix().clone().invert()):V()
+    const angle=direction+(s.xr?(inside?vrYaw:-office.rotation.y):0)
+    return {page,inside,x:point.x,z:point.z,y:head?.y??(inside?position.y:0),yaw:Math.atan2(Math.sin(angle),Math.cos(angle))}
+  }
   let tween: {start:number;duration:number;apply:(f:number)=>void;done:()=>void}|undefined
   let drag: {x:number;y:number;action:string;start:number;id:number;mode:'tap'|'turn'|'rotate'|'look';yaw:number;pitch:number}|undefined
   const headset=new Headset(scene,s,send,()=>{
@@ -363,6 +375,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   window.addEventListener('blur',()=>{held.clear();moveX=moveZ=0},opts)
   resize();illuminate();refresh();update(0)
   void headset.prepare()
+  let hadReaders=false
   let lastFrame=performance.now()
   engine.runRenderLoop(()=>{
     // Throttle ambient motion only when idle, never during XR tracking.
@@ -395,9 +408,14 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     }
     walk(dt)
     update(dt,ambientTime)
+    const participants=people()
+    if(participants.length||hadReaders){
+      drawReaders(participants,pose(),s.xr,dt,vrYaw)
+      hadReaders=participants.length>0
+    }
     scene.render()
   })
-  return {refresh,turn,enter,leave,recenter,
+  return {pose,wake,refresh,turn,enter,leave,recenter,
     displaySlide(i:number){book.displaySlide(i);wake()},
     joystick(x:number,z:number){wake();moveX=x;moveZ=z},
     async vr(){

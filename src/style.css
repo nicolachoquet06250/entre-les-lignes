@@ -187,3 +187,9 @@ footer{top:auto;bottom:calc(3.2vh + env(safe-area-inset-bottom));display:grid;gr
 .recommendation{margin:1.75rem 0;padding:1.5rem 0;border-top:1px solid #c3995b;overflow-wrap:anywhere}
 .recommendation blockquote{margin:0 0 1rem;white-space:pre-wrap;font:italic 500 1.55rem/1.35 "EB Garamond",Georgia,serif}
 .recommendation figcaption{line-height:1.6;font-size:.95rem}
+.social{position:relative}
+.social.connected{background:var(--ink);color:var(--paper)}
+.social.live{background:#a33840}
+.social small{position:absolute;right:-3px;top:-4px;border-radius:50%;background:#ffdc96;color:var(--ink);padding:3px;min-width:19px}
+@media(max-width:540px){.brand span{display:none}.back{font-size:0;gap:0}header nav{gap:4px}}
+@media(max-width:390px){header .back{padding:0 10px}header nav .paper:not(.back){width:36px;height:36px;min-height:36px}}

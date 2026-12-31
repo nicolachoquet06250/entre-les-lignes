@@ -94,7 +94,7 @@ function laptop(desk:Model){
       return
     }
     const d=s.desktop,now=Date.now()
-    const key=[s.index,s.muted,s.busy,d.status,d.small,d.menu,Math.floor(now/60000),...hover].join('/')
+    const key=[s.index,s.muted,s.busy,d.room,d.mic,d.status,d.small,d.menu,Math.floor(now/60000),...hover].join('/')
     if(last!==key){
       if(!last){
         pc.root.position.set(-7.94,0,.03)

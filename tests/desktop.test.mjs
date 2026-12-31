@@ -60,3 +60,17 @@ test('Portable VR · le menu masque les commandes du lecteur et transmet le somm
   assert.equal(desktopAction(d,'contents'),false)
   assert.deepEqual(d,desktopState())
 })
+
+test('Portable VR · micro et départ réservés à un salon actif',()=>{
+  const d=desktopState()
+  desktopAction(d,'start')
+  const controls=()=>desktopControls(0,true,d)
+  assert.ok(!controls().some(b=>b.action==='mic'))
+  d.room='ABCD23'
+  for(const action of ['mic','disconnect']){
+    const b=controls().find(c=>c.action===action)
+    assert.equal(desktopHit(controls(),(b.x+b.w/2)/width,1-(b.y+b.h/2)/height)?.action,action)
+  }
+  d.mic=true
+  assert.equal(controls().find(b=>b.action==='mic').label,'Couper le micro')
+})

@@ -55,13 +55,24 @@ jobs:
           [[ "$SITE_ID" =~ ^[1-9][0-9]*$ ]] || { echo "ALWAYSDATA_SITE_ID invalide"; exit 1; }
           [[ "$API_URL" =~ ^https://[a-zA-Z0-9.-]+/?$ ]] || { echo "VITE_GUESTBOOK_API_URL invalide"; exit 1; }
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Préparer le serveur et sa dépendance sur le runner
+        run: |
+          npm ci --workspace api --omit=dev --ignore-scripts --no-audit --no-fund
+          mkdir -p relay/node_modules
+          cp api/package.json api/server.mjs api/rooms.mjs relay/
+          cp -R node_modules/ws relay/node_modules/
+
       - name: Copier le serveur via SCP
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
         with:
           host: ssh-${{ env.ACCOUNT }}.alwaysdata.net
           username: ${{ secrets.ALWAYSDATA_SSH_USER || env.ACCOUNT }}
           password: ${{ secrets.ALWAYSDATA_SSH_PASSWORD }}
-          source: api/package.json,api/server.mjs
+          source: relay
           strip_components: 1
           target: /home/${{ env.ACCOUNT }}/www/entre-les-lignes/api
 

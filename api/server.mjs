@@ -1,3 +1,4 @@
+import {attachRooms} from './rooms.mjs'
 import {createServer} from 'node:http'
 import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -19,7 +20,7 @@ export async function published(url=source){
 }
 
 export function createApi(url=source){
-  return createServer(async(req,res)=>{
+  const server=createServer(async(req,res)=>{
     const reply=(status,data)=>{
       res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':'*',
         'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
@@ -35,6 +36,10 @@ export function createApi(url=source){
     try{reply(200,await published(url))}
     catch{reply(502,{error:'source_unavailable'})}
   })
+  const stop=attachRooms(server)
+  const close=server.close.bind(server)
+  server.close=(callback)=>{stop();return close(callback)}
+  return server
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

@@ -2,6 +2,12 @@
 
 Portfolio en relief de Nicolas Choquet, développé avec Vue 3, TypeScript, Vite et Babylon.js. Après le prologue et le sommaire interactif, cinq chapitres structurent le livre. « Alternances » rassemble Santiane, ICE Computer, Azuriel / Ovadys et Doctissimo. « Norsys » présente mon rôle et mes quatre missions client, d’Orange à Euclyde, puis mes projets internes de développement IA. « Entreprendre et transmettre » réunit Daftlink et IRIS Nice. « Projets personnels » réunit mes créations dans trois doubles pages de sommaire qui donnent accès à 30 fiches illustrées. Chaque fiche permet de revenir à son sommaire. Sur les fiches et le portable VR, le globe ouvre le site associé lorsqu’une adresse est renseignée dans `src/projectSites.ts`. Chaque chapitre s’ouvre sur un sommaire cliquable. Les onglets mènent au prologue et aux cinq ouvertures de chapitre.
 
+## Lecture à plusieurs
+
+Ouvrir le bouton avec deux silhouettes, choisir un pseudo et un avatar ou une photo, puis créer un salon ou saisir son code à six caractères. Jusqu’à six personnes peuvent discuter et explorer librement. Sélectionner un participant pour rejoindre sa page. Le micro est coupé par défaut et le volume du salon est indépendant de l’ambiance du livre.
+
+Sur casque, rejoindre le salon avant d’entrer en VR. Le menu Démarrer du portable permet ensuite de basculer le micro et de quitter le salon. Les salons, les avatars et la voix ne sont jamais enregistrés sur disque. Un rechargement déconnecte le lecteur. Le [relais WebSocket](api/README.md) utilise le même domaine que le Livre d’or.
+
 ## Livre d’or
 
 Le dernier chapitre présente chaque recommandation sur une double page distincte. La signature figure à gauche et le texte à droite. Les liens directs utilisent l’identifiant du message. Le site et le [relais Node.js pour alwaysdata](api/README.md) sont en lecture seule.
