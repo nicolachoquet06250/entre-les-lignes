@@ -4,7 +4,7 @@ Portfolio en relief de Nicolas Choquet, développé avec Vue 3, TypeScript, Vite
 
 ## Lecture à plusieurs
 
-Ouvrir le bouton avec deux silhouettes, choisir un pseudo et un avatar ou une photo, puis créer un salon ou saisir son code à six caractères. Jusqu’à six personnes peuvent discuter et explorer librement. Sélectionner un participant pour rejoindre sa page. Le micro est coupé par défaut et le volume du salon est indépendant de l’ambiance du livre.
+Ouvrir le bouton avec deux silhouettes, choisir un pseudo et un avatar ou une photo, puis cliquer sur « Créer un salon » pour obtenir un code aléatoire à partager. Pour rejoindre un salon, saisir les cinq groupes de cinq lettres et chiffres, avec ou sans tirets. Jusqu’à six personnes peuvent discuter et explorer librement. Sélectionner un participant pour rejoindre sa page. Le micro est coupé par défaut et le volume du salon est indépendant de l’ambiance du livre.
 
 Sur casque, rejoindre le salon avant d’entrer en VR. Le menu Démarrer du portable permet ensuite de basculer le micro et de quitter le salon. Les salons, les avatars et la voix ne sont jamais enregistrés sur disque. Un rechargement déconnecte le lecteur. Le [relais WebSocket](api/README.md) utilise le même domaine que le Livre d’or.
 

@@ -1,8 +1,8 @@
-import {randomInt,randomUUID} from 'node:crypto'
+import {randomUUID} from 'node:crypto'
 import {WebSocketServer,WebSocket} from 'ws'
 
-const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const newCode=()=>Array.from({length:6},()=>alphabet[randomInt(alphabet.length)]).join('')
+import {generateCode,normalizeCode} from './roomCode.ts'
+
 const send=(ws,message)=>{
   if(ws.bufferedAmount>512*1024)return ws.terminate()
   if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(message))
@@ -65,10 +65,12 @@ export function attachRooms(server){
         if(!['create','join'].includes(msg.type)||typeof name!=='string'||!name.trim()||
           name.length>24||/[\x00-\x1f]/.test(name)||!Number.isInteger(avatar)||avatar<0||avatar>5)
           return reject('Profil invalide.')
-        code=msg.code
         if(msg.type==='create'){
-          do{code=newCode()}while(rooms.has(code))
+          do{code=generateCode()}while(rooms.has(code))
           rooms.set(code,new Map())
+        }else{
+          code=normalizeCode(msg.code)
+          if(!code)return reject('Code de salon invalide.')
         }
         room=rooms.get(code)
         if(!room)return reject('Salon introuvable. Vérifie le code.')

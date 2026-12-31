@@ -220,7 +220,10 @@ export function paintDesktop(c:CanvasRenderingContext2D,index:number,muted:boole
   if(d.menu){
     box(0,0,width,taskY,0,'#10143370')
     box(18,d.room?14:193,525,d.room?579:400,24,'#edf0ff')
-    text(d.room?'Salon '+d.room:'Nicolas Choquet',58,d.room?65:250,38,violet,430)
+    if(d.room){
+      text(d.room.slice(0,17),58,44,33,violet,445)
+      text(d.room.slice(17),58,85,33,violet,445)
+    }else text('Nicolas Choquet',58,250,38,violet,430)
     for(const b of menuControls(d)){
       box(b.x,b.y,b.w,b.h,14,hot(b.action)?'#c5c6ff':'#fff')
       text(b.label,b.x+26,b.y+44,34,b.action==='quit'?'#983047':violet,395)

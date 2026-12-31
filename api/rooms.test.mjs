@@ -27,7 +27,11 @@ test('Salons · avatar unique par socket, positions et voix isolées',async t=>{
   const connect=await setup(t)
   const a=await connect(),outside=await connect()
   const {code,id}=a.welcome
-  assert.match(code,/^[A-Z2-9]{6}$/)
+  assert.match(code,/^[A-Z2-9]{5}(-[A-Z2-9]{5}){4}$/)
+  for(const group of code.split('-')){
+    assert.match(group,/[A-Z]/)
+    assert.match(group,/[2-9]/)
+  }
   a.send({type:'pose',page:'atelier',inside:true,x:1,y:1.6,z:0,yaw:0})
   const b=await connect(code,{name:'Alex',avatar:5,id})
   assert.notEqual(b.welcome.id,id)
@@ -71,4 +75,15 @@ test('Salons · aucun accès avec un profil invalide ou au-delà de six lecteurs
   const {code}=(await connect()).welcome
   for(let i=1;i<6;i++)assert.equal((await connect(code)).welcome.type,'welcome')
   assert.equal((await connect(code)).welcome.type,'error')
+})
+
+test('Salons · génération par le serveur et saisie sans tirets',async t=>{
+  const connect=await setup(t)
+  const a=await connect()
+  const {code}=a.welcome
+  assert.notEqual((await connect(code,{type:'create'})).welcome.code,code)
+  assert.equal((await connect('ABC123')).welcome.type,'error')
+  const b=await connect(code.replaceAll('-','').toLowerCase())
+  assert.equal(b.welcome.people[0].id,a.welcome.id)
+  assert.equal(b.welcome.code,code)
 })

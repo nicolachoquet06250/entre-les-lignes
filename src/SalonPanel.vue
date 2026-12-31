@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {normalizeCode} from '../api/roomCode.ts'
 import {ref,watch} from 'vue'
 import {Check,Copy,LogOut,Mic,MicOff,Volume2,VolumeX,ArrowRight,ImagePlus} from 'lucide-vue-next'
 import {avatars,colors,type createSalon,type Person} from './salon'
@@ -39,7 +40,9 @@ async function selectPhoto(e:Event){
 }
 function connect(join:boolean){
   copied.value=false
-  props.salon.connect(name.value.trim(),avatar.value,join?code.value.trim().toUpperCase():undefined,photo.value)
+  const selected=join?normalizeCode(code.value):undefined
+  if(join&&!selected)return
+  props.salon.connect(name.value.trim(),avatar.value,selected,photo.value)
 }
 </script>
 
@@ -63,8 +66,8 @@ function connect(join:boolean){
         <button class="primary" :disabled="!name.trim()" @click="connect(false)">Créer un salon</button>
         <form @submit.prevent="connect(true)">
           <label for="joinCode">Ou rejoindre avec un code</label>
-          <div class="join"><input id="joinCode" v-model="code" maxlength="6" placeholder="ABC123" autocapitalize="characters" autocomplete="off"/>
-            <button class="primary" :disabled="!name.trim()||code.trim().length!==6">Rejoindre</button>
+          <div class="join joinForm"><input id="joinCode" v-model="code" maxlength="64" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" spellcheck="false" autocapitalize="characters" autocomplete="off"/>
+            <button class="primary" :disabled="!name.trim()||!normalizeCode(code)">Rejoindre</button>
           </div>
         </form>
       </template>
@@ -104,7 +107,11 @@ function connect(join:boolean){
 .primary{width:100%;background:var(--ink);color:var(--paper);min-height:48px;border-radius:24px}
 button:disabled{opacity:.55}
 form{margin-top:24px;border-top:1px solid #d5c6af}
-#joinCode,.invite strong{letter-spacing:.13em;text-transform:uppercase;user-select:text;font-weight:600}
+.joinForm,.invite{flex-direction:column}
+.salon #joinCode,.invite strong{font:600 clamp(12px,3.8vw,17px) monospace;text-transform:uppercase;user-select:text;white-space:nowrap;text-align:center}
+.salon #joinCode{padding:0 4px}
+.invite button{min-height:32px}
+@media(max-width:370px){.salon .invite{padding-inline:3px}}
 .invite{justify-content:space-between;font-size:24px;background:#eee7d7;padding:15px;border-radius:14px;margin:18px 0}
 .member{width:100%;justify-content:flex-start;padding:12px 0;border-bottom:1px solid #ded5c2;overflow-wrap:anywhere;text-align:left}
 .member svg:first-of-type{margin-left:auto;flex-shrink:0}

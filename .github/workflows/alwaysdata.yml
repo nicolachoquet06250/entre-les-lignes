@@ -63,7 +63,7 @@ jobs:
         run: |
           npm ci --workspace api --omit=dev --ignore-scripts --no-audit --no-fund
           mkdir -p relay/node_modules
-          cp api/package.json api/server.mjs api/rooms.mjs relay/
+          cp api/package.json api/server.mjs api/rooms.mjs api/roomCode.ts relay/
           cp -R node_modules/ws relay/node_modules/
 
       - name: Copier le serveur via SCP
