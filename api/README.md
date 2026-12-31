@@ -2,10 +2,23 @@
 
 Ce service Node.js 24 ne nécessite aucune dépendance externe. Il lit les recommandations déjà publiées sur le site de Nicolas. La modération reste sur ce site. Le relais ne se connecte pas à MySQL et ne propose aucune écriture.
 
-1. Copier le répertoire `api/` dans un dossier séparé du site statique, par exemple `/home/COMPTE/guestbook/`.
-2. Créer un site Node.js dans alwaysdata et choisir Node 24. Utiliser la commande `node /home/COMPTE/guestbook/server.mjs`. Le serveur lit `IP` ou `HOST` et `PORT` fournis par l’hébergeur.
-3. Activer HTTPS et vérifier `GET /health` puis `GET /recommendations`. Seuls l’identifiant, le message, la signature publique et le poste avec l’entreprise peuvent sortir du relais. Une recommandation anonyme ne contient ni poste ni entreprise.
-4. Dans les variables Actions du dépôt du portfolio, définir `VITE_GUESTBOOK_API_URL` avec l’origine HTTPS du relais, sans le chemin `/recommendations`. Relancer le déploiement Pages.
+## Déploiement GitHub Actions
+
+1. Dans alwaysdata, créer un site Node.js 24 avec HTTPS et la commande `node /home/COMPTE/guestbook/server.mjs`, en remplaçant `COMPTE` par le nom du compte. Le serveur lit `IP` ou `HOST` et `PORT` fournis par l’hébergeur. Relever l’identifiant numérique du site et activer un accès SSH par mot de passe avec droit d’écriture dans ce dossier.
+2. Dans **Settings → Secrets and variables → Actions → Secrets**, créer les secrets de dépôt ci-dessous.
+3. Lancer **Actions → Livre d’or sur alwaysdata → Run workflow** sur `main`. Les prochains pushs sur `main` touchant `api/` ou le workflow déclencheront aussi le déploiement.
+4. Après le premier déploiement, vérifier `GET /recommendations` et relancer **Portfolio sur GitHub Pages** pour intégrer l’URL publique au site.
+
+| Type | Nom | Valeur |
+| --- | --- | --- |
+| Secret | `ALWAYSDATA_SSH_PASSWORD` | Mot de passe de l’utilisateur SSH |
+| Secret | `ALWAYSDATA_API_KEY` | Jeton du profil alwaysdata autorisé à redémarrer le site |
+| Secret | `ALWAYSDATA_ACCOUNT` | Nom du compte, utilisé dans `ssh-COMPTE.alwaysdata.net`, le chemin et l’appel REST |
+| Secret | `ALWAYSDATA_SITE_ID` | Identifiant numérique du site Node.js |
+| Secret | `VITE_GUESTBOOK_API_URL` | Origine HTTPS du relais, par exemple `https://api.exemple.fr`, sans chemin. Vite rend cette URL publique dans le navigateur. |
+| Secret facultatif | `ALWAYSDATA_SSH_USER` | Identifiant SSH si différent du nom du compte |
+
+Après les tests, le workflow copie uniquement `package.json` et `server.mjs` par SCP, [redémarre le site](https://help.alwaysdata.com/en/docs/development/api/examples/) et contrôle `GET /health`. Le transfert SCP utilise le port 22 et ne vérifie pas l’empreinte du serveur SSH. Un serveur usurpé pourrait donc récupérer le mot de passe.
 
 La variable serveur facultative `RECOMMENDATIONS_URL` remplace la source par défaut `https://nicolaschoquet.fr/api/recommendations/all`. Cette source renvoie toutes les lignes. Elle doit donc contenir uniquement des messages validés. Son exposition publique des adresses e-mail et des identités anonymes demande une correction dans le dépôt d’origine.
 

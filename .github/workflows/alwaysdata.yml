@@ -1,0 +1,86 @@
+name: Livre d’or sur alwaysdata
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - '.github/workflows/alwaysdata.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alwaysdata-guestbook
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ACCOUNT: ${{ secrets.ALWAYSDATA_ACCOUNT }}
+      SITE_ID: ${{ secrets.ALWAYSDATA_SITE_ID }}
+      API_URL: ${{ secrets.VITE_GUESTBOOK_API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Vérifier la configuration avant le transfert
+        env:
+          SSH_PASSWORD: ${{ secrets.ALWAYSDATA_SSH_PASSWORD }}
+          API_KEY: ${{ secrets.ALWAYSDATA_API_KEY }}
+        run: |
+          set -eu
+          : "${SSH_PASSWORD:?ALWAYSDATA_SSH_PASSWORD manquant}"
+          : "${API_KEY:?ALWAYSDATA_API_KEY manquant}"
+          [[ "$ACCOUNT" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "ALWAYSDATA_ACCOUNT invalide"; exit 1; }
+          [[ "$SITE_ID" =~ ^[1-9][0-9]*$ ]] || { echo "ALWAYSDATA_SITE_ID invalide"; exit 1; }
+          [[ "$API_URL" =~ ^https://[a-zA-Z0-9.-]+/?$ ]] || { echo "VITE_GUESTBOOK_API_URL invalide"; exit 1; }
+
+      - name: Copier le serveur via SCP
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
+        with:
+          host: ssh-${{ env.ACCOUNT }}.alwaysdata.net
+          username: ${{ secrets.ALWAYSDATA_SSH_USER || env.ACCOUNT }}
+          password: ${{ secrets.ALWAYSDATA_SSH_PASSWORD }}
+          source: api/package.json,api/server.mjs
+          strip_components: 1
+          target: /home/${{ env.ACCOUNT }}/guestbook
+
+      - name: Redémarrer le site Node.js via l’API alwaysdata
+        env:
+          API_KEY: ${{ secrets.ALWAYSDATA_API_KEY }}
+        run: |
+          curl --fail --silent --show-error --max-time 60 --output /dev/null \
+            --request POST --basic --user "$API_KEY account=$ACCOUNT:" \
+            "https://api.alwaysdata.com/v1/site/$SITE_ID/restart/"
+
+      - name: Vérifier le relais après redémarrage
+        run: |
+          set -eo pipefail
+          for attempt in {1..12}; do
+            if curl -fsS --max-time 5 "${API_URL%/}/health" | jq -e '.ok == true' >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Le relais ne répond pas sur /health"
+          exit 1

@@ -28,7 +28,7 @@ jobs:
         id: pages
       - run: npm run build
         env:
-          VITE_GUESTBOOK_API_URL: ${{ vars.VITE_GUESTBOOK_API_URL }}
+          VITE_GUESTBOOK_API_URL: ${{ secrets.VITE_GUESTBOOK_API_URL }}
           SITE_URL: ${{ steps.pages.outputs.base_url }}
       - uses: actions/upload-pages-artifact@v3
         with:
