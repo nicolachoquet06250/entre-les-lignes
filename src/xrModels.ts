@@ -11,7 +11,8 @@ import plus2Left from '@webxr-input-profiles/assets/dist/profiles/meta-quest-tou
 import plus2Right from '@webxr-input-profiles/assets/dist/profiles/meta-quest-touch-plus-v2/right.glb?url'
 import { controllerProfile } from './xrControls'
 
-const repository='.'
+import { readRoute } from './routes'
+const repository=readRoute(new URL(location.href)).base.href.slice(0,-1)
 const embedded=new Map([
   [plus.profileId,{profile:plus,left:plusLeft,right:plusRight}],
   [plus2.profileId,{profile:plus2,left:plus2Left,right:plus2Right}]

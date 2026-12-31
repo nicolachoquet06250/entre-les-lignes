@@ -1,8 +1,9 @@
 import { cp, mkdir, writeFile } from 'node:fs/promises'
+import { indices, metadata, pagePath } from '../src/routes.ts'
 import { build } from 'vite'
 
 // Vite reads src/index.html. Assemble the generated assets in memory so the
-// root index can be opened via file:// and the same file can be published.
+// root index can be opened via file://.
 const { output } = await build({ build: { write: false } })
 const files = new Map(output.map(file => [file.fileName, file]))
 
@@ -14,15 +15,40 @@ function take(path) {
   return file.type === 'chunk' ? file.code : Buffer.from(file.source).toString('utf8')
 }
 
-const html = take('index.html')
+const site=new URL((process.env.SITE_URL || 'https://nicolachoquet06250.github.io/entre-les-lignes').replace(/\/?$/,'/'))
+const escape=value=>value.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const template=take('index.html')
+function documentFor(index){
+  const {title,url,tags}=metadata(index,site)
+  const head=[`<title>${escape(title)}</title>`,`<link rel="canonical" href="${escape(url)}">`]
+  for(const [key,value] of Object.entries(tags)){
+    const attr=key.startsWith('og:')?'property':'name'
+    head.push(`<meta ${attr}="${key}" content="${escape(value)}">`)
+  }
+  return template.replace(/ *<meta name="description"[^>]*>/,'').replace(/<title>.*?<\/title>/,()=>head.join('\n  '))
+}
+
+// Static routes share the same hashed JavaScript and CSS on GitHub Pages.
+for(const [name,file] of files){
+  await mkdir('dist/'+name.slice(0,name.lastIndexOf('/')+1),{recursive:true})
+  await writeFile('dist/'+name,file.type==='chunk'?file.code:file.source)
+}
+await cp('src/partage.png','dist/partage.png')
+for(const index of indices){
+  const path=pagePath(index)
+  const prefix='../'.repeat(path.split('/').length-1)||'./'
+  const page=documentFor(index).replaceAll('./assets/',prefix+'assets/')
+  await mkdir('dist/'+path,{recursive:true})
+  await writeFile('dist/'+path+'index.html',page)
+}
+
+const html = documentFor(0)
   .replace(/<link [^>]*href="([^"]+\.css)"[^>]*>/g, (_, path) =>
     '<style>' + take(path).replaceAll(/<\/style/gi, '<\\/style') + '</style>')
   .replace(/<script [^>]*src="([^"]+\.js)"[^>]*><\/script>/g, (_, path) =>
     '<script type="module">' + take(path).replaceAll(/<\/script/gi, '<\\/script') + '</script>')
 
 if (files.size) throw new Error('Unbundled files: ' + [...files.keys()].join(', '))
-await mkdir('dist', { recursive: true })
-await writeFile('dist/index.html', html)
 await writeFile('index.html', html)
 
 // Keep non-Quest models separate so a headset downloads only its own pair.

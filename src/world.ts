@@ -52,7 +52,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   shadows.bias=.00038
   shadows.normalBias=.013
   shadows.setDarkness(.27)
-  const {desk,flat,board,updateLaptop}=apartment(scene),book=new Book(scene)
+  const {desk,flat,board,updateLaptop}=apartment(scene),book=new Book(scene,s.index)
   const office=new TransformNode('Espace de lecture',scene)
   desk.root.parent=book.model.root.parent=office
   let reader=readingWalk()

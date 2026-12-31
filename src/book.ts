@@ -73,7 +73,7 @@ export class Book {
   next=0
   sign=1
   progress=0
-  constructor(readonly scene:Scene){
+  constructor(readonly scene:Scene,initialIndex=0){
     const body = this.model=new Model(scene,'Livre')
     this.stack = new Model(scene,'Reliure')
     this.half = new Model(scene,'Bloc gauche')
@@ -115,7 +115,7 @@ export class Book {
     this.group=new AnimationGroup('Feuilleter',scene)
     this.group.addTargetedAnimation(animation,this.motion)
     this.group.start(false).pause()
-    this.show(0)
+    this.show(initialIndex)
   }
   private print(i:number,left:boolean,preview=false){
     const key=i+':'+left

@@ -10,7 +10,33 @@ import { prepareCoverLogo } from './art'
 import { createWorld } from './world'
 import { Sounds } from './sound'
 
+import { initialIndex, publishPage } from './navigation'
+import { readRoute } from './routes'
+
 const state=reactive(initialState())
+state.index=initialIndex
+state.level=levelAt(initialIndex)
+publishPage(state.index)
+
+// A popstate may arrive mid-flip. Only the latest destination should win.
+let pending:number|undefined
+function syncHistory(){
+  if(pending!==undefined){
+    if(state.busy)return
+    if(state.index!==pending||state.inside){
+      go(pending)
+      return
+    }
+    pending=undefined
+  }
+  publishPage(state.index)
+}
+function restorePage(){
+  pending=readRoute(new URL(location.href)).index
+  state.panel=''
+  syncHistory()
+}
+watch([()=>state.index,()=>state.busy],syncHistory)
 const canvas=ref<HTMLCanvasElement>()
 const dialog=ref<HTMLDialogElement>()
 const chapter=computed(()=>chapters[state.level])
@@ -146,6 +172,7 @@ watch(()=>state.inside,()=>{release();miniPanel.value=false})
 
 onMounted(async()=>{
   window.addEventListener('keydown',handleKey)
+  window.addEventListener('popstate',restorePage)
   try {
     const fonts=['600 24px Inter','400 24px Inter','500 36px "EB Garamond"','italic 500 36px "EB Garamond"'].map(f=>document.fonts.load(f))
     await Promise.all([...fonts,prepareCoverLogo(),prepareLogos()])
@@ -156,7 +183,7 @@ onMounted(async()=>{
     state.warning='La 3D est indisponible. Le CV et les défis restent accessibles en lecture simple.'
   }finally{state.ready=true}
 })
-onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose();sounds.dispose()})
+onUnmounted(()=>{window.removeEventListener('popstate',restorePage);window.removeEventListener('keydown',handleKey);world?.dispose();sounds.dispose()})
 </script>
 
 <template>
