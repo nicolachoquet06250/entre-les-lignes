@@ -1,10 +1,15 @@
 import { cp, mkdir, writeFile } from 'node:fs/promises'
-import { indices, metadata, pagePath } from '../src/routes.ts'
+import { socialImages } from './socialImages.mjs'
+import { extraImageTags, indices, metadata, pagePath } from '../src/routes.ts'
 import { build } from 'vite'
 
 // Vite reads src/index.html. Assemble the generated assets in memory so the
 // root index can be opened via file://.
-const { output } = await build({ build: { write: false } })
+const images=await socialImages('dist/og')
+const { output } = await build({
+  define:{__PAGE_IMAGES__:JSON.stringify(images)},
+  build:{write:false}
+})
 const files = new Map(output.map(file => [file.fileName, file]))
 
 function take(path) {
@@ -24,6 +29,9 @@ function documentFor(index){
   for(const [key,value] of Object.entries(tags)){
     const attr=key.startsWith('og:')?'property':'name'
     head.push(`<meta ${attr}="${key}" content="${escape(value)}">`)
+  }
+  for(const [key,value] of extraImageTags(images[index],site)){
+    head.push(`<meta data-page-image property="${key}" content="${escape(value)}">`)
   }
   return template.replace(/ *<meta name="description"[^>]*>/,'').replace(/<title>.*?<\/title>/,()=>head.join('\n  '))
 }

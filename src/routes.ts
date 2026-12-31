@@ -39,3 +39,12 @@ export function metadata(index:number,site:URL){
   }
   return {title,url,tags}
 }
+
+export type SocialImage={path:string,alt:string,width:number,height:number,type:string}
+// Structured properties belong to the immediately preceding og:image.
+export function extraImageTags(images:SocialImage[]|undefined,site:URL){
+  return (images??[]).flatMap(({path,alt,width,height,type})=>Object.entries({
+    'og:image':new URL(path,site).href,'og:image:alt':alt,'og:image:type':type,
+    'og:image:width':String(width),'og:image:height':String(height)
+  }))
+}

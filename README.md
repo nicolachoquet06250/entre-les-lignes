@@ -26,7 +26,7 @@ npm run preview
 
 La compilation vérifie les types et régénère le fichier autonome `index.html` à la racine. En mode hors ligne, l’adresse se termine par un fragment comme `#norsys/orange/`.
 
-Pour le site, publiez **tout le dossier `dist/`**. Chaque double page possède un fichier HTML avec son titre, sa description et ses balises Open Graph et Twitter Cards. Les pages partagent le même JavaScript, la même feuille de style et le visuel `src/partage.png`. Le prologue reste à l’accueil. Les chemins `couverture/`, `sommaire/`, `norsys/` et `norsys/orange/` ouvrent directement le livre au bon endroit. Le navigateur mémorise la destination de chaque feuilletage.
+Pour le site, publiez **tout le dossier `dist/`**. Chaque double page possède un fichier HTML avec son titre, sa description et ses balises Open Graph et Twitter Cards. Les pages partagent le même JavaScript, la même feuille de style et le visuel `src/partage.png`. Open Graph place la couverture en premier, puis les illustrations et logos de la page dans leur ordre de lecture. Les sommaires et les ouvertures de chapitre conservent uniquement la couverture. La compilation publie ces images dans `dist/og/`. Twitter Cards conserve la couverture. Le prologue reste à l’accueil. Les chemins `couverture/`, `sommaire/`, `norsys/` et `norsys/orange/` ouvrent directement le livre au bon endroit. Le navigateur mémorise la destination de chaque feuilletage.
 
 Le workflow GitHub Pages fournit l’adresse publique à la compilation sur chaque push vers main. Pour un autre hébergement, définissez la variable d’environnement `SITE_URL` avec l’URL complète du site, sous-répertoire compris, avant de lancer `npm run build`.
 
