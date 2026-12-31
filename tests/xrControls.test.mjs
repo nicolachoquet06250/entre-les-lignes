@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { sticks, walkRoom, controllerProfile } from '../src/xrControls.ts'
+import { questBackButton, sticks, walkRoom, controllerProfile } from '../src/xrControls.ts'
 import profiles from '@webxr-input-profiles/assets/dist/profiles/profilesList.json' with {type:'json'}
 
 function pad(handedness,axes){
@@ -41,4 +41,29 @@ test('VR · profil du casque, aucune manette sur téléphone ou en suivi des mai
   assert.equal(pick('Quest',{hand:{}}),undefined)
   assert.equal(pick('Quest',{targetRayMode:'screen'}),undefined)
   assert.equal(pick('Desktop',{profiles:['generic-trigger']}),undefined)
+})
+
+test('Quest · B revient au livre puis recule une page par pression',()=>{
+  const back=questBackButton()
+  const right=pad('right',[])
+  const button={pressed:true}
+  right.gamepad.buttons=Array(5).fill({pressed:false}).concat(button)
+  const state={inside:true,index:1,busy:false}
+  assert.equal(back([{...right,handedness:'left'}],state),undefined)
+  assert.equal(back([{...right,profiles:['pico-4']}],state),undefined)
+  assert.equal(back([right],state),'return')
+  state.inside=false
+  assert.equal(back([right],state),undefined)
+  button.pressed=false
+  back([right],state)
+  button.pressed=true
+  assert.equal(back([right],state),'prev')
+  back([],state)
+  state.busy=true
+  assert.equal(back([right],state),undefined)
+  state.busy=false
+  assert.equal(back([right],state),undefined)
+  back([],state)
+  state.index=-1
+  assert.equal(back([right],state),undefined)
 })

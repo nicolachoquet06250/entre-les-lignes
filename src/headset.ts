@@ -3,7 +3,7 @@ import { WebXRState } from '@babylonjs/core/XR/webXRTypes'
 import '@babylonjs/core/XR/webXRManagedOutputCanvas'
 import '@babylonjs/core/XR/motionController/webXRGenericMotionController'
 import { connectModels } from './xrModels'
-import { sticks } from './xrControls'
+import { questBackButton, sticks } from './xrControls'
 import { connectPointers } from './xrPointers'
 import type { Scene } from '@babylonjs/core/scene'
 import { Model, button, V } from './model'
@@ -28,7 +28,14 @@ export class Headset {
       })
       if(!this.xr.renderTarget)return
       connectModels(this.xr)
-      this.disconnect=connectPointers(this.scene,this.xr.baseExperience.sessionManager,action=>{
+      const manager=this.xr.baseExperience.sessionManager
+      const back=questBackButton()
+      manager.onXRSessionEnded.add(()=>back([],this.s))
+      manager.onXRFrameObservable.add(frame=>{
+        const action=back(frame.session.inputSources,this.s)
+        if(action&&this.s.xr&&frame.session.visibilityState==='visible')this.send(action)
+      })
+      this.disconnect=connectPointers(this.scene,manager,action=>{
         if(this.s.xr&&!this.s.busy)this.send(action)
       },()=>this.s.inside)
       this.xr.baseExperience.onStateChangedObservable.add(status=>{

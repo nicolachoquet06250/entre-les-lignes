@@ -280,7 +280,7 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
         <p>Dans l’atelier, pointe le télescope, le micro ou la bibliothèque pour ta première prise. À l’agence, tu peux aussi déplacer le moniteur directement sur la maquette.</p>
         <p>Échap te ramène au livre. La touche R relance le défi. M ouvre le sommaire. Les choix validés sont enregistrés sur cet appareil lorsque le navigateur l’autorise.</p>
         <h2>Réalité virtuelle</h2>
-        <p v-if="state.xrAvailable">Utilise le bouton lunettes. Vise les pages et les commandes avec ta manette, puis presse la gâchette pour valider. Dans une pièce, utilise le stick gauche pour marcher et le droit pour tourner.</p>
+        <p v-if="state.xrAvailable">Utilise le bouton lunettes. Vise les pages et les commandes avec ta manette, puis presse la gâchette pour valider. Dans une pièce, utilise le stick gauche pour marcher et le droit pour tourner. Sur Quest, le bouton B de la manette droite ramène au livre ou, en lecture, à la page précédente.</p>
         <p v-else>Le mode VR nécessite un navigateur WebXR compatible et un site servi en HTTPS, ou localhost. Une fois la session disponible, le bouton lunettes apparaît dans la barre du haut.</p>
         <label><input type="checkbox" v-model="state.reduced"/> Réduire les animations</label>
         <label><input type="checkbox" :checked="!state.muted" @change="state.muted=!state.muted;play('tap')"/> Bruitages</label>

@@ -41,3 +41,19 @@ export function controllerProfile(source:XRInputSource,profiles:Record<string,{p
     return profiles[id].path.split('/')[0]
   }
 }
+
+// On Quest Touch controllers, right button 5 is B (left button 5 is Y).
+export function questBackButton(){
+  let held=false
+  return (sources:ArrayLike<XRInputSource>,state:{inside:boolean,index:number,busy:boolean})=>{
+    const pressed=Array.from(sources).some(source=>
+      source.handedness==='right' && source.targetRayMode==='tracked-pointer' && !source.hand &&
+      source.gamepad?.connected!==false && source.gamepad?.buttons[5]?.pressed &&
+      source.profiles.some(id=>id.startsWith('meta-quest-touch-')||id.startsWith('oculus-touch')))
+    const down=pressed&&!held
+    held=pressed
+    if(!down||state.busy)return
+    if(state.inside)return 'return'
+    if(state.index>=0)return 'prev'
+  }
+}

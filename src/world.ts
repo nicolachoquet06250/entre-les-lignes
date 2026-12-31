@@ -140,7 +140,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
       recenter();refresh()
     })
   }
-  function update(dt:number){
+  function update(dt:number,ambientTime=0){
     const turning=book.index!==book.next
     const fold=turning?clamp((Math.abs(book.progress-.5)-.315)/.185):1
     const angle=turning?smooth(book.progress):0
@@ -164,7 +164,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     desk.root.setEnabled(inside<.945)
     book.model.root.setEnabled(inside<.946)
     const readingAngle=compact?.872:.78
-    sky.frame(s.xr||preparing?0:1-inside,readingAngle,compact,s.xr?vrYaw:0)
+    sky.frame(s.xr||preparing?0:1-inside,readingAngle,compact,s.xr?vrYaw:0,s.reduced?0:ambientTime)
     if(s.xr){
       const eye=headset.eye()
       const scale=.123
@@ -299,13 +299,17 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   window.addEventListener('blur',()=>{held.clear();moveX=moveZ=0},opts)
   resize();illuminate();refresh();update(0)
   void headset.prepare()
+  let lastFrame=performance.now()
   engine.runRenderLoop(()=>{
-    // Do not redraw a static book continuously on a laptop or phone. WebXR
-    // always renders at the headset cadence and keeps tracking active.
+    // Throttle ambient motion only when idle, never during XR tracking.
+    const now=performance.now()
     if(!s.xr && !preparing && !tween && !drag && !moveX && !moveZ && !held.size &&
-      Math.abs(pan-aimX)+Math.abs(tilt-aimY)<.00025 && redraw===0) return
+      Math.abs(pan-aimX)+Math.abs(tilt-aimY)<.00025 && redraw===0 &&
+      (s.reduced||document.hidden||now-lastFrame<1000/24)) return
     if(!s.xr&&redraw>0&&scene.isReady()) redraw--
     const dt=clamp(engine.getDeltaTime()*.001,0,.065)
+    const ambientTime=Math.min((now-lastFrame)*.001,.25)
+    lastFrame=now
     if(tween){
       wake()
       const f=clamp((performance.now()-tween.start)/tween.duration)
@@ -318,7 +322,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
       }
     }
     walk(dt)
-    update(dt)
+    update(dt,ambientTime)
     scene.render()
   })
   return {refresh,turn,enter,leave,recenter,
