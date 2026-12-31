@@ -9,7 +9,7 @@ import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Circ
 import { chapters, rooms, roomLabel, pages, contentsIndex, guestbookIndex, projectIndex, firstProject, directoryFor, portrait, levelAt, experiences } from './chapters'
 import { initialState, pageOf, picksFor, take } from './session'
 import { logos, prepareLogos } from './logos'
-import { installGuestbook } from './guestbook'
+import { fetchGuestbook } from './guestbook'
 import { prepareCoverLogo } from './art'
 import { createWorld } from './world'
 import { Sounds } from './sound'
@@ -106,12 +106,8 @@ const guestApi=import.meta.env.VITE_GUESTBOOK_API_URL?.trim().replace(/\/+$/,'')
 async function loadGuestbook(){
   const guest=pages[guestbookIndex]
   try{
-    if(!guestApi&&location.protocol==='file:')throw Error()
-    const base=readRoute(new URL(location.href)).base
-    const url=guestApi?guestApi+'/recommendations':new URL('livre-d-or/messages.json',base)
-    const response=await fetch(url,{signal:AbortSignal.timeout(5000)})
-    if(!response.ok)throw Error()
-    installGuestbook(await response.json())
+    if(!guestApi)throw Error('API du livre d’or non configurée')
+    await fetchGuestbook(guestApi)
     if(!guest.entries?.length)guest.story='Aucune recommandation publiée pour le moment.'
     state.index=readRoute(new URL(location.href)).index
   }catch{

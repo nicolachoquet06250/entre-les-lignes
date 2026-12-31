@@ -20,3 +20,26 @@ export function installGuestbook(data:{items:Recommendation[]}){
   pages.splice(guestbookIndex+1,Infinity,...entries)
   indices.splice(guestbookIndex+2,Infinity,...entries.map((_,i)=>guestbookIndex+1+i))
 }
+
+// Validate the whole response before replacing the last working copy.
+export async function fetchGuestbook(api:string){
+  const url=api+'/recommendations'
+  const key='entre-les-lignes.guestbook.v1:'+url
+  let data
+  try{
+    const response=await fetch(url,{signal:AbortSignal.timeout(5000),cache:'no-store'})
+    if(!response.ok)throw Error('HTTP '+response.status)
+    data=await response.json()
+    installGuestbook(data)
+  }catch(error){
+    const cached=localStorage.getItem(key)
+    if(!cached)throw error
+    installGuestbook(JSON.parse(cached))
+    return
+  }
+  try{
+    localStorage.setItem(key,JSON.stringify(data))
+  }catch{
+    // Private browsing or a full quota must not hide a successful response.
+  }
+}
