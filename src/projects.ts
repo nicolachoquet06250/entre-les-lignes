@@ -30,9 +30,9 @@ export const projects:Project[]=[
     detail:'J’ai conçu le jeu pour le navigateur. Toutes les actions de la partie restent accessibles sur ordinateur et sur mobile.'
   },
   {
-    id:'nodeworld',title:'NodeWorldVR',date:'Depuis décembre 2025',role:'Réseau social VR · Open source',kind:'network',
-    story:'Je développe un réseau social open source en réalité virtuelle. Je veux rendre la découverte des mondes aussi accessible que leur création.',
-    detail:'Avec l’équipe, je compare les usages de Meta Horizon Worlds et de VRChat pour repenser l’accueil des visiteurs et les outils des créateurs.'
+    id:'nodeworld',title:'NodeWorldVR',date:'Depuis décembre 2025',role:'Contributeur open source',kind:'network',
+    story:'Je contribue au développement de NodeWorldVR, un réseau social open source en réalité virtuelle.',
+    detail:'L’équipe s’inspire de Meta Horizon Worlds et de VRChat pour faciliter la découverte des mondes et leur création.'
   },
   {
     id:'voxicraft',title:'Voxicraft',date:'WebXR',role:'Construction en réalité virtuelle',kind:'blocks',
