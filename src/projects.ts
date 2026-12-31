@@ -73,13 +73,13 @@ export const projects:Project[]=[
   },
   {
     id:'valse',title:'La valse des sens',date:'Depuis décembre 2026',role:'Boutique en ligne · En développement',kind:'candle',
-    contributors:[{name:'Laura Valcz',contribution:'Fondatrice de La Valse des Sens depuis 2023'}],
+    contributors:[{name:'Laura Valcz',contribution:'Fondatrice de La Valse des Sens depuis 2023',photo:'laura-valcz.jpg'}],
     story:'Je crée le site vitrine et la boutique en ligne d’une artisane qui fabrique ses bougies dans les Alpes-Maritimes.',
     detail:'La vitrine présente son travail artisanal. La boutique permet de découvrir ses créations et de commander ses bougies en ligne.'
   },
   {
     id:'arduinoblock',title:'ArduinoBlock Studio',date:'Depuis septembre 2026',role:'IDE Arduino · SaaS en développement',kind:'circuit',
-    contributors:[{name:'Nicolas Colin',contribution:'Président d’ICARE MECATRONIQUE'}],
+    contributors:[{name:'Nicolas Colin',contribution:'Président d’ICARE MECATRONIQUE',photo:'nicolas-colin.jpg'}],
     story:'Mon IDE pédagogique réunit les blocs, le câblage SVG et la simulation. On peut y générer du C++ et exécuter le code pas à pas.',
     detail:'WebAssembly compile le code et WebUSB l’envoie sur la carte. L’assistant IA facultatif privilégie Chrome LanguageModel, puis les modèles gratuits de Gemini.'
   },
@@ -127,7 +127,7 @@ export const projects:Project[]=[
   {
     id:'soph-ia',title:'Soph IA importeur',date:'Juil. – nov. 2026',role:'Norsys · Interface graphique en Go',kind:'editor',
     story:'J’ai créé une interface pour que les équipes non techniques puissent importer les prompts, agents et compétences de la bibliothèque de Norsys.',
-    contributors:[{name:'Jean-Benoît Murat',contribution:'À l’origine de la bibliothèque de Norsys'}],
+    contributors:[{name:'Jean-Benoît Murat',contribution:'À l’origine de la bibliothèque de Norsys',photo:'avatar-generique.jpg'}],
     detail:'On choisit un dossier de projet, puis on coche les ressources à importer dans une liste classée par catégorie.'
   },
   {

@@ -201,4 +201,4 @@ footer{top:auto;bottom:calc(3.2vh + env(safe-area-inset-bottom));display:grid;gr
 }
 canvas[data-page-focus] ~ .reading :is(.mobile-title,.mobile-story){display:none}
 .credit{display:flex;align-items:center;gap:12px}
-.credit img{width:48px;height:48px;object-fit:cover;border-radius:50%}
+.credit svg{width:48px;height:48px;flex-shrink:0;overflow:hidden;border-radius:50%}

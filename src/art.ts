@@ -1,4 +1,4 @@
-import { artwork, contributorPhotos } from './projectArt'
+import { artwork, avatarFrames, contributorPhotos } from './projectArt'
 import { slides, pictures } from './sophGallery'
 import { violet, bookmarkColor } from './theme'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
@@ -360,7 +360,8 @@ function drawContributors(c:CanvasRenderingContext2D,people:NonNullable<Project[
     c.clip()
     if(image){
       const size=Math.min(image.naturalWidth,image.naturalHeight)
-      c.drawImage(image,(image.naturalWidth-size)/2,(image.naturalHeight-size)/2,size,size,
+      const [left,top,side]=avatarFrames[photo]??[(image.naturalWidth-size)/2,(image.naturalHeight-size)/2,size]
+      c.drawImage(image,left,top,side,side,
         x-radius,y-radius,2*radius,2*radius)
     }else{
       c.fillStyle=ink

@@ -23,4 +23,4 @@ Les quatre vues de `src/soph-ia/` sont les captures originales de BiblIAtheque I
 
 ## Portraits des contributeurs
 
-- Ruby Mignot, [portrait sur le site d’Azote Digitale](https://azotedigitale.com/_astro/ruby.fcbVCeq6.jpg), utilisé pour NodeWorldVR et Gognito.
+Les vignettes proviennent des captures LinkedIn fournies dans `Contributors.zip`. Laura Valcz, Nicolas Colin et Ruby Mignot ont un portrait. Jean-Benoît Murat utilise l’avatar générique.

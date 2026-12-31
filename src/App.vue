@@ -2,7 +2,7 @@
 import PwaNotice from './PwaNotice.vue'
 import SalonPanel from './SalonPanel.vue'
 import {createSalon} from './salon'
-import { prepareArtwork, artwork, contributorPhotos } from './projectArt'
+import { prepareArtwork, artwork, avatarFrames, contributorPhotos } from './projectArt'
 import { prepareGallery, slides, nextSlide } from './sophGallery'
 import { projectSites } from './projectSites'
 import { desktopAction } from './desktop'
@@ -302,7 +302,10 @@ onUnmounted(()=>{disconnect();window.removeEventListener('pagehide',disconnect);
         <h1><img v-for="url in logos[spread.id]" :key="url" :src="url" class="company-logo" alt=""/>{{ state.index<0?'Entre les lignes':spread.title }}</h1>
         <template v-if="state.index>=0"><b>{{ spread.role }} · {{ spread.date }}</b><p>{{ spread.story }}</p><p v-if="spread.project">{{spread.project.detail}}</p></template>
         <p v-for="person in spread.project?.contributors" :key="person.name" class="credit">
-          <img v-if="person.photo && contributorPhotos.has(person.photo)" :src="contributorPhotos.get(person.photo)?.src" alt=""/>
+          <svg v-if="person.photo && contributorPhotos.has(person.photo)" aria-hidden="true"
+            :viewBox="avatarFrames[person.photo]?.concat(avatarFrames[person.photo][2]).join(' ')">
+            <image :href="contributorPhotos.get(person.photo)?.src"/>
+          </svg>
           <span><strong>{{person.name}}</strong><br v-if="person.contribution"/>{{person.contribution}}</span>
         </p>
       </div>

@@ -21,3 +21,12 @@ test('Les portraits référencés sont disponibles localement et décodables',as
     }
   }
 })
+
+test('Les cinq fiches utilisent les vignettes LinkedIn fournies',()=>{
+  const photo=id=>projects.find(p=>p.id===id)?.contributors?.[0].photo
+  assert.equal(photo('valse'),'laura-valcz.jpg')
+  assert.equal(photo('arduinoblock'),'nicolas-colin.jpg')
+  assert.equal(photo('nodeworld'),'ruby-mignot.jpg')
+  assert.equal(photo('gognito'),photo('nodeworld'))
+  assert.equal(photo('soph-ia'),'avatar-generique.jpg')
+})
