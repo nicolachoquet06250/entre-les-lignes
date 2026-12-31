@@ -121,7 +121,9 @@ export async function prepareCoverLogo() {
   const data = pixels.data
   for (let i=0; i<data.length; i+=4) {
     data[i+3] = (data[i]-24)*255/(255-24)
-    data[i] = data[i+1] = data[i+2] = 255
+    data[i] = 0xff
+    data[i+1] = 0xdc
+    data[i+2] = 0x96
   }
   ctx.putImageData(pixels, 0, 0)
 }
