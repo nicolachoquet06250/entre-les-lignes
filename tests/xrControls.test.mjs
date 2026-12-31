@@ -51,19 +51,37 @@ test('Quest · B revient au livre puis recule une page par pression',()=>{
   const state={inside:true,index:1,busy:false}
   assert.equal(back([{...right,handedness:'left'}],state),undefined)
   assert.equal(back([{...right,profiles:['pico-4']}],state),undefined)
-  assert.equal(back([right],state),'return')
+  assert.equal(back([right],state,0),undefined)
+  assert.equal(back([right],state,321),'return')
+  assert.equal(back([right],state,700),undefined)
   state.inside=false
-  assert.equal(back([right],state),undefined)
   button.pressed=false
-  back([right],state)
+  back([right],state,710)
   button.pressed=true
-  assert.equal(back([right],state),'prev')
-  back([],state)
-  state.busy=true
-  assert.equal(back([right],state),undefined)
-  state.busy=false
-  assert.equal(back([right],state),undefined)
-  back([],state)
-  state.index=-1
-  assert.equal(back([right],state),undefined)
+  assert.equal(back([right],state,800),undefined)
+  button.pressed=false
+  assert.equal(back([right],state,1140),'prev')
+})
+
+test('Quest · double B ouvre uniquement le sommaire, même dans une scène ou sur la couverture',()=>{
+  for(const [inside,index] of [[true,8],[false,5],[false,-1]]){
+    const back=questBackButton(),right=pad('right',[])
+    const state={inside,index,busy:false}
+    const press=(pressed,time)=>{
+      right.gamepad.buttons=[,,,,,{pressed}]
+      return back([right],state,time)
+    }
+    assert.equal(press(true,0),undefined)
+    assert.equal(press(false,90),undefined)
+    assert.equal(press(true,240),'contents')
+    assert.equal(press(false,600),undefined)
+    press(true,700)
+    back([],state,750)
+    assert.equal(press(false,1100),undefined)
+    press(true,1200)
+    state.busy=true
+    press(false,1250)
+    state.busy=false
+    assert.equal(press(false,1600),undefined)
+  }
 })

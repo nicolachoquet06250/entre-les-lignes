@@ -1,16 +1,18 @@
+import { violet } from './theme'
 import type { Scene } from '@babylonjs/core/scene'
 import { Model, PI, button, type Vec } from './model'
+import { clockAngles } from './clock'
 import { plant } from './apartment'
 import { random, sans, serif, ink, wrap, paper } from './art'
 import { chapters, portrait } from './chapters'
 
-const cream='#f9ebce', pine='#186359', dark='#143439', oak='#d69a58', terracotta='#c55738', white='#fffbee'
-const bookColors = ['#cb5934','#e4a734','#246565','#ebb676','#335a7c','#6b8262']
+const cream='#f9ebce', dark='#161939', oak='#d69a58', terracotta='#c55738', white='#fffbee'
+const bookColors = ['#cb5934','#e4a734',violet,'#ebb676','#335a7c','#8271a2']
 
 function cypress(m:Model,x:number,z:number,h:number) {
   m.cyl([x,h*.26,z],.081,h*.46,'#825234')
   for(const [i,v] of [.55,.69,.8].entries()) {
-    m.orb([x+Math.sin(i*3)*.06,h*v,z],[.34-i*.07,h*(.78-i*.11),.34-i*.07],['#215a42','#3e754b','#638741'][i])
+    m.orb([x+Math.sin(i*3)*.06,h*v,z],[.34-i*.07,h*(.78-i*.11),.34-i*.07],['#443354','#814058','#c4704d'][i])
   }
   m.shade(x+.06,.106,z-.08,.7,.84)
 }
@@ -79,17 +81,17 @@ function monitor(m:Model,x:number,z:number,accent:string) {
   const rng=random(7)
   for(let i=0;i<8;i++){
     const len=.102+rng()*.303
-    m.box([x-.26+(i%3)*.03+len*.5,1.03-i*.036,z-.037],[len,.016,.006],[accent,'#f8a35d','#8ad3bb',white][i%4])
+    m.box([x-.26+(i%3)*.03+len*.5,1.03-i*.036,z-.037],[len,.016,.006],[accent,'#f8a35d','#bfacf5',white][i%4])
   }
   m.box([x,.59,z-.228],[.414,.021,.134],'#e8e2cd')
-  for(let i=0;i<3;i++)m.box([x,.603,z-.18-i*.037],[.379,.003,.014],'#8a9891')
+  for(let i=0;i<3;i++)m.box([x,.603,z-.18-i*.037],[.379,.003,.014],'#9091a5')
 }
 
 function telescope(m:Model,x:number,z:number) {
   for(const a of [0,2.1,4.2]) m.rod([x,.82,z],[x+Math.sin(a)*.268,.115,z+Math.cos(a)*.268],.035,oak)
   const p=(u:number):Vec=>[x-.712*u,.87+.47*u,z-.43*u]
   m.rod(p(-.34),p(.52),.15,cream,.21)
-  for(const a of [-.32,-.13,.33,.51])m.rod(p(a),p(a+.05),.19+(a+.3)*.051,pine)
+  for(const a of [-.32,-.13,.33,.51])m.rod(p(a),p(a+.05),.19+(a+.3)*.051,violet)
   m.rod(p(-.5),p(-.34),.091,dark)
   m.rod(p(.55),p(.57),.158,'#29415b')
   m.shade(x,.11,z,.78,.62)
@@ -100,12 +102,12 @@ function server(m:Model,x:number,z:number) {
   for(let i=0;i<10;i++){
     m.box([x,.22+i*.139,z-.296],[.504,.111,.06],dark)
     m.box([x-.057,.22+i*.139,z-.331],[.306,.024,.01],'#79969e')
-    m.box([x+.17,.22+i*.139,z-.331],[.036,.036,.01],i%3?'#7ed385':'#ffaf3d')
+    m.box([x+.17,.22+i*.139,z-.331],[.036,.036,.01],i%3?'#bc9aff':'#ffaf3d')
   }
 }
 
 function windowFrame(m:Model, x:number) {
-  m.box([x,1.302,1.336],[1.35,1.283,.04],pine)
+  m.box([x,1.302,1.336],[1.35,1.283,.04],violet)
   m.box([x,1.302,1.31],[1.256,1.19,.025],'#a2dbed')
   m.box([x,1.128,1.29],[1.248,.207,.007],'#7eb4be')
   m.box([x,.857,1.286],[1.25,.331,.007],'#32aab7')
@@ -137,11 +139,11 @@ export function diorama(scene:Scene,index:number) {
     m.box([-1.612+i*.248,.081,0],[.244,.04,3.324],['#ffe2b0','#efc992','#f4d2a3'][i%3])
   }
   m.box([.18,1.095,1.433],[3.045,2.001,.135],cream)
-  m.box([1.62,1.08,.449],[.15,1.978,2.033],color)
-  m.box([1.527,.479,.445],[.045,.745,2.02],pine)
+  m.box([1.62,1.08,.449],[.15,1.978,2.033],violet)
+  m.box([1.527,.479,.445],[.045,.745,2.02],violet)
   m.box([1.616,2.084,.433],[.187,.083,2.181],oak)
   m.box([.169,2.114,1.44],[3.111,.079,.185],oak)
-  m.box([.143,.196,1.352],[3.021,.17,.08],pine)
+  m.box([.143,.196,1.352],[3.021,.17,.08],violet)
   m.box([.164,.132,-1.621],[3.142,.067,.098],cream)
   m.box([1.625,1.082,-.564],[.152,2.04,.062],oak)
   m.box([-1.322,1.106,1.433],[.108,2.017,.161],oak)
@@ -151,11 +153,15 @@ export function diorama(scene:Scene,index:number) {
   m.box([1.529,1.29,.21],[.04,.59,.59],cream)
   m.cyl([1.49,1.29,.21],.45,.053,dark,.45,32,[0,0,PI/2])
   m.cyl([1.451,1.29,.21],.394,.031,cream,.394,32,[0,0,PI/2])
-  m.rod([1.428,1.29,.21],[1.428,1.427,.21],.02,dark)
-  m.rod([1.428,1.29,.21],[1.428,1.254,.34],.02,dark)
-  m.box([.06,.105,-.494],[2.109,.009,1.39],color)
+  for(let i=0;i<12;i++){
+    const angle=i*PI/6
+    m.box([1.433,1.29+.17*Math.cos(angle),.21+.17*Math.sin(angle)],
+      [.006,i%3===0?.033:.018,.009],dark,[angle,0,0])
+  }
+  m.cyl([1.401,1.29,.21],.028,.012,terracotta,.028,16,[0,0,PI/2])
+  m.box([.06,.105,-.494],[2.109,.009,1.39],violet)
   m.box([.06,.113,-.494],[2.01,.006,1.302],cream)
-  m.box([.06,.117,-.494],[1.96,.004,1.259],color)
+  m.box([.06,.117,-.494],[1.96,.004,1.259],violet)
   for (const z of [-1.012,.025])m.box([.06,.121,z],[1.866,.005,.023],'#d5af6d')
   cypress(m,-1.515,1.031,2.15)
   cypress(m,-1.574,.55,1.372)
@@ -167,7 +173,7 @@ export function diorama(scene:Scene,index:number) {
   if(isOffice) windowFrame(m,-.405)
   else {
     m.box([-.376,1.29,1.328],[1.618,1.171,.052],oak)
-    m.box([-.376,1.29,1.294],[1.541,1.101,.025],isClass?pine:white)
+    m.box([-.376,1.29,1.294],[1.541,1.101,.025],isClass?violet:white)
     for(let i=0;i<4;i++){
       const x=-.91+(i%2)*.697,y=1.04+Math.floor(i/2)*.391
       m.box([x+.17,y,1.27],[.493,.176,.02],isClass?cream:bookColors[i])
@@ -206,7 +212,7 @@ export function diorama(scene:Scene,index:number) {
     plant(m,[.318,.584,.781],.44,terracotta)
     if(id==='atelier'){
       telescope(m,-1.022,-.581)
-      m.cyl([-.948,.593,.688],.17,.029,pine)
+      m.cyl([-.948,.593,.688],.17,.029,violet)
       m.cyl([-.948,.729,.688],.026,.255,dark)
       m.orb([-.948,.898,.688],[.126,.21,.128],dark)
       m.ring([-.948,.889,.688],.13,.013,oak)
@@ -240,6 +246,24 @@ export function diorama(scene:Scene,index:number) {
   obstacle.name='Écran mobile'
   obstacle.setEnabled(id==='norsys')
   m.batch()
+  // Keep the hands separate from the static dial so the same meshes can rotate.
+  const hands=[
+    {mesh:m.box([1.425,0,0],[.008,.116,.019],dark),offset:.04},
+    {mesh:m.box([1.416,0,0],[.007,.161,.012],dark),offset:.0625},
+    {mesh:m.box([1.408,0,0],[.005,.209,.007],'#cc3823'),offset:.06}
+  ]
+  let lastSecond=-1
+  function syncClock(second:number){
+    if(lastSecond===second)return
+    lastSecond=second
+    const angles=clockAngles(new Date(second*1000))
+    hands.forEach(({mesh,offset},i)=>{
+      const angle=angles[i]
+      mesh.rotation.x=angle
+      mesh.position.y=1.29+offset*Math.cos(angle)
+      mesh.position.z=.21+offset*Math.sin(angle)
+    })
+  }
   for (const piece of m.root.getChildMeshes()) {
     if (piece.name!=='Écran mobile') {
       piece.isPickable=true
@@ -295,10 +319,13 @@ export function diorama(scene:Scene,index:number) {
       wrap(c,picks.length? picks.map((n,i)=>'✓ '+chapter.steps[i].choices[n]).join('   /   ') : chapter.skills.join('  ·  '),42,320,938,49)
     }
     for(let i=0;i<3;i++){
-      c.fillStyle=i<picks.length?'#f4cb85':'#456e6a'
+      c.fillStyle=i<picks.length?'#f4cb85':'#64688f'
       c.fillRect(42+i*317,451,298,11)
     }
     tx.update()
   }
-  return {m, update, tick(dt:number){obstacle.position.x+=(target*1.19-.1-obstacle.position.x)*Math.min(1,dt*22)}}
+  return {m, update, tick(dt:number,second:number){
+    syncClock(second)
+    obstacle.position.x+=(target*1.19-.1-obstacle.position.x)*Math.min(1,dt*22)
+  }}
 }

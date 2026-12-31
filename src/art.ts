@@ -1,14 +1,14 @@
+import { violet, bookmarkColor } from './theme'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import type { Scene } from '@babylonjs/core/scene'
 import logoUrl from './nicovers06.png'
-import { chapterRow, chapters, type Spread } from './chapters'
+import { contentsRows, chapterRow, chapters, type Spread } from './chapters'
 import { drawLogos } from './logos'
 
 export type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number) => void
-export const ink = '#123b3e'
-export const green = '#1c645e'
+export const ink = violet
 export const gold = '#ad773b'
 export const paper = '#fff6db'
 export const sans = (n: number) => '600 '+n+'px Inter, Arial'
@@ -204,7 +204,39 @@ function opening(c:CanvasRenderingContext2D,page:Spread,index:number,left:boolea
   })
 }
 
-export function leaf(chapter: Spread, index: number, left: boolean): Paint {
+function contents(c:CanvasRenderingContext2D,left:boolean){
+  if(left){
+    c.fillStyle=ink
+    c.font=serif(132,true)
+    c.fillText('Sommaire',102,205)
+    ornament(c,834,164,34,gold)
+  }
+  for(const {page,index,y} of contentsRows(left)){
+    const heading=!!page.entries||index===0
+    const x=left?98:112
+    if(heading){
+      c.fillStyle=bookmarkColor(page.section)
+      c.fillRect(x-14,y-54,841,108)
+      c.fillStyle='#ffdc96'
+      c.font=sans(36)
+      c.fillText('0'+page.section,x+14,y+13)
+      c.fillStyle=paper
+      c.font=serif(57,true)
+      c.fillText(index?page.title:'Prologue',x+103,y+17,600)
+    }else{
+      drawLogos(c,page.id,x+10,y,74)
+      c.fillStyle=ink
+      c.font=serif(54)
+      c.fillText(page.title,x+166,y+17,537)
+      stroke(c,[[x,y+58],[x+805,y+58]],'#d2b88b',1)
+      c.fillStyle=gold
+    }
+    c.font=sans(30)
+    c.fillText('p. '+(index*2+1),x+729,y+11)
+  }
+}
+
+export function leaf(chapter: Spread, index: number, left: boolean,preview=false): Paint {
   return (c,w,h) => {
     const rng = random(823)
     const gradient=c.createLinearGradient(0,0,0,h)
@@ -212,7 +244,7 @@ export function leaf(chapter: Spread, index: number, left: boolean): Paint {
     gradient.addColorStop(1,'#fbedd1')
     c.fillStyle=gradient
     c.fillRect(0,0,w,h)
-    for (let i=0;i<22000;i++) {
+    for (let i=0;i<(preview?0:22000);i++) {
       c.fillStyle=rng()>.4?'#9161260b':'#ffffff53'
       c.fillRect(rng()*w,rng()*h,rng()*4+1,1+rng()*2)
     }
@@ -228,7 +260,8 @@ export function leaf(chapter: Spread, index: number, left: boolean): Paint {
     c.font=sans(27)
     const no = String(chapter.section).padStart(2,'0')
     const scene=chapters[chapter.level]
-    if(chapter.entries){
+    if(chapter.id==='contents')contents(c,left)
+    else if(chapter.entries){
       opening(c,chapter,index,left)
       if(left)return
     }
@@ -275,11 +308,11 @@ export function leaf(chapter: Spread, index: number, left: boolean): Paint {
         c.fillStyle=ink
         c.fillText(chapter.date,110,488,810)
       }
-      c.fillStyle=green
+      c.fillStyle=ink
       c.font=sans(43)
       c.fillText(chapter.role,110,635,800)
       stroke(c,[[110,688],[245,688]],gold,5)
-      c.fillStyle='#253e3b'
+      c.fillStyle='#292948'
       c.font='400 41px Inter, Arial'
       wrap(c,chapter.story,110,778,785,59)
       if(!index) {

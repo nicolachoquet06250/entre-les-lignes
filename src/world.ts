@@ -12,13 +12,15 @@ import '@babylonjs/core/Materials/standardMaterial'
 import '@babylonjs/core/Engines/Extensions/engine.dynamicTexture'
 import { clamp, V } from './model'
 import { createSky } from './sky'
+import { flipThrough } from './flip'
 import { Book } from './book'
+import { readingRoom, deskHeight } from './readingRoom'
 import { apartment } from './apartment'
 import { diorama } from './diorama'
 import { walkRoom } from './xrControls'
 import { pickAction } from './xrPointers'
 import { Headset } from './headset'
-import { pages, levelAt } from './chapters'
+import { pages, levelAt, contentsIndex } from './chapters'
 import { picksFor, type State } from './session'
 
 const smooth=(t:number)=>t*t*(3-2*t)
@@ -49,10 +51,12 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   shadows.bias=.00038
   shadows.normalBias=.013
   shadows.setDarkness(.27)
-  const desk=apartment(scene),book=new Book(scene)
+  const {desk,flat,board}=apartment(scene),book=new Book(scene)
+  let studio:ReturnType<typeof readingRoom>|undefined
   const sky=createSky(scene)
   const contact=desk.shade(2.26,.488,-.053,4.67,4.59,true)
   const base=desk.shade(2.05,.489,.03,4.65,4.26)
+  contact.parent=base.parent=book.model.root
   let mini=diorama(scene,s.level)
   let current=s.level,inside=0,zoom=1,aimX=0,aimY=0,tilt=0,pan=0
   let vrYaw=0
@@ -106,21 +110,48 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     headset.refresh()
     tween={start:performance.now(),duration:s.reduced?1:ms,apply,done}
   }
+  let flipping:{route:ReturnType<typeof flipThrough>,after?:()=>void}|undefined
   function turn(target:number,after?:()=>void){
     if(s.inside || target< -1 || target>=pages.length || s.busy || target===s.index) return
+    if(!s.reduced&&Math.abs(target-s.index)>1){
+      s.busy=true
+      s.hover=''
+      headset.refresh()
+      const route=flipThrough(s.index,target)
+      flipping={route,after}
+      book.begin(route.next(),true)
+      return
+    }
     book.begin(target)
     settle(true,after)
+  }
+  function advanceFlip(dt:number){
+    const {route,after}=flipping!
+    const frame=route.advance(dt)
+    book.seek(frame.progress)
+    if(!frame.turned)return
+    book.show(book.next)
+    if(!frame.done){
+      book.begin(route.next(),!route.allowsModel(route.next()))
+      return
+    }
+    flipping=undefined
+    s.busy=false
+    arrive(book.index,after)
+  }
+  function arrive(i:number,after?:()=>void){
+    s.index=i
+    s.level=levelAt(i)
+    s.hint=''
+    refresh()
+    after?.()
   }
   function settle(forward:boolean,after?:()=>void){
     const from=book.progress,to=forward?1:0
     run(Math.max(160,840*Math.abs(from-to)),f=>book.seek(lerp(from,to,f)),()=>{
       const i=forward?book.next:book.index
       book.show(i)
-      s.index=i
-      s.level=levelAt(i)
-      s.hint=''
-      refresh()
-      after?.()
+      arrive(i,after)
     })
   }
   function enter(level:number){
@@ -141,13 +172,15 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
       recenter();refresh()
     })
   }
+  let clockSecond=Math.floor(Date.now()/1000)
   function update(dt:number,ambientTime=0){
     const turning=book.index!==book.next
-    const fold=turning?clamp((Math.abs(book.progress-.5)-.315)/.185):1
     const angle=turning?smooth(book.progress):0
     const closed=lerp(Number(book.index<0),Number(book.next<0),angle)
     const shown=turning&&book.progress>=.5?book.next:book.index
-    if(turning && shown>=0 && levelAt(shown)!==current){
+    const allowed=!flipping||flipping.route.allowsModel(shown)
+    const fold=allowed?(turning?clamp((Math.abs(book.progress-.5)-.315)/.185):1):0
+    if(allowed && turning && shown>=0 && levelAt(shown)!==current){
       s.level=levelAt(shown)
       refresh()
     }
@@ -156,24 +189,29 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     const k=1-Math.exp(-dt*5.2)
     tilt=lerp(tilt,aimY,k);pan=lerp(pan,aimX,k)
     const focus=closed*2.08
-    const miniOn=shown>=0&&(!pages[shown].entries||inside>0)&&fold>.001
+    const miniOn=shown>=0&&shown!==contentsIndex&&(!pages[shown].entries||inside>0)&&fold>.001
     const root=mini.m.root
     root.setEnabled(miniOn)
     contact.setEnabled(miniOn&&inside<.92)
     base.setEnabled(miniOn&&inside<.92)
-    mini.tick(dt)
-    desk.root.setEnabled(inside<.945)
-    book.model.root.setEnabled(inside<.946)
+    mini.tick(dt,clockSecond)
+    const reading=inside<.945
+    flat.root.setEnabled(!s.xr&&reading)
+    desk.root.setEnabled(reading)
+    if(s.xr&&reading&&!studio)studio=readingRoom(scene,board)
+    const height=deskHeight(headset.eye()),deskZ=.702
+    studio?.show(s.xr&&reading,height,deskZ)
+    book.model.root.setEnabled(reading)
     const readingAngle=compact?.872:.78
     sky.frame(s.xr||preparing?0:1-inside,readingAngle,compact,s.xr?vrYaw:0,s.reduced?0:ambientTime)
     if(s.xr){
-      const eye=headset.eye()
       const scale=.123
-      const origin=V(-focus*scale,eye-.514,.702)
+      const origin=V(-focus*scale,height,deskZ)
       for(const m of [desk,book.model]){
         m.root.scaling.setAll(scale)
         m.root.position.copyFrom(origin)
       }
+      desk.root.position.x=0
       // Animate the model around the tracked viewer, never the headset camera.
       const size=lerp(scale,2.22,inside)
       root.scaling.set(size,size*Math.max(.001,fold),size)
@@ -304,14 +342,22 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   engine.runRenderLoop(()=>{
     // Throttle ambient motion only when idle, never during XR tracking.
     const now=performance.now()
-    if(!s.xr && !preparing && !tween && !drag && !moveX && !moveZ && !held.size &&
+    const second=Math.floor(Date.now()/1000)
+    if(second!==clockSecond){
+      clockSecond=second
+      if(mini.m.root.isEnabled()&&!document.hidden)redraw=Math.max(redraw,1)
+    }
+    if(!s.xr && !preparing && !flipping && !tween && !drag && !moveX && !moveZ && !held.size &&
       Math.abs(pan-aimX)+Math.abs(tilt-aimY)<.00025 && redraw===0 &&
       (s.reduced||document.hidden||now-lastFrame<1000/24)) return
     if(!s.xr&&redraw>0&&scene.isReady()) redraw--
     const dt=clamp(engine.getDeltaTime()*.001,0,.065)
     const ambientTime=Math.min((now-lastFrame)*.001,.25)
     lastFrame=now
-    if(tween){
+    if(flipping){
+      wake()
+      advanceFlip(dt)
+    }else if(tween){
       wake()
       const f=clamp((performance.now()-tween.start)/tween.duration)
       tween.apply(smooth(f))
@@ -341,7 +387,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     dispose(){
       signal.abort()
       engine.stopRenderLoop()
-      headset.dispose();mini.m.dispose();book.dispose();desk.dispose();sky.dispose()
+      headset.dispose();mini.m.dispose();book.dispose();studio?.dispose();flat.dispose();desk.dispose();sky.dispose()
       scene.dispose()
       engine.dispose()
     }}

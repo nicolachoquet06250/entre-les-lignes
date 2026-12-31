@@ -1,6 +1,6 @@
 # Entre les lignes
 
-Portfolio en relief de Nicolas Choquet, développé avec Vue 3, TypeScript, Vite et Babylon.js. Après le prologue, trois chapitres structurent le livre. « Alternances » rassemble Santiane, ICE Computer, Azuriel / Ovadys et Doctissimo. « Norsys » présente mon rôle et mes quatre missions client, d’Orange à Euclyde, puis mes projets internes de développement IA. « Entreprendre et transmettre » réunit Daftlink et IRIS Nice. Chaque chapitre s’ouvre sur un sommaire cliquable. Les onglets mènent au prologue et aux trois ouvertures de chapitre.
+Portfolio en relief de Nicolas Choquet, développé avec Vue 3, TypeScript, Vite et Babylon.js. Après le prologue et le sommaire interactif, trois chapitres structurent le livre. « Alternances » rassemble Santiane, ICE Computer, Azuriel / Ovadys et Doctissimo. « Norsys » présente mon rôle et mes quatre missions client, d’Orange à Euclyde, puis mes projets internes de développement IA. « Entreprendre et transmettre » réunit Daftlink et IRIS Nice. Chaque chapitre s’ouvre sur un sommaire cliquable. Les onglets mènent au prologue et aux trois ouvertures de chapitre.
 
 ## Ouvrir le livre
 
@@ -40,13 +40,15 @@ La compilation vérifie les types et régénère deux copies identiques du livre
 | Rejouer | R ou bouton de reprise | Bouton de reprise |
 | Sortir d’une pièce | Échap ou Retour au livre | Retour au livre |
 
+Pour atteindre une page éloignée, le livre tourne chaque feuille dans l’ordre et déplie uniquement la maquette de destination. Avec « Réduire les animations », le saut est direct. Les horloges des maquettes suivent l’heure locale de l’appareil à la seconde près.
+
 Dans le livre, R rétablit le cadrage d’origine. L’icône d’aide donne accès aux bruitages et à la réduction des animations. Le mode silencieux est activé au premier lancement. Activer le son ajoute un léger ressac et des cris de mouettes espacés, générés localement avec Web Audio. La sauvegarde des réponses utilise la clé locale `entre-les-lignes.1` si le navigateur autorise le stockage. La persistance des fichiers ouverts en local dépend du navigateur.
 
 ## Réalité virtuelle
 
-Ouvrir la version publiée en HTTPS dans un navigateur compatible WebXR qui propose `immersive-vr`. Le bouton lunettes apparaît après la détection. Chaque manette affiche un rayon doré qui devient vert sur une cible interactive. Pointer et presser la gâchette pour tourner les pages, entrer, choisir une réponse, ouvrir une mission client ou sortir. Les commandes sont des objets 3D. Les pages se tournent et la maquette grandit ou se replie sans déplacer la caméra du casque. Pour des transitions instantanées, cocher « Réduire les animations » dans l’aide. La position de départ est prévue pour un usage assis ou debout face au livre.
+Ouvrir la version publiée en HTTPS dans un navigateur compatible WebXR qui propose `immersive-vr`. Le bouton lunettes apparaît après la détection. Chaque manette affiche un rayon doré qui devient lilas sur une cible interactive. Pointer et presser la gâchette pour tourner les pages, entrer, choisir une réponse, ouvrir une mission client ou sortir. Les commandes sont des objets 3D. Les pages se tournent et la maquette grandit ou se replie sans déplacer la caméra du casque. Pour des transitions instantanées, cocher « Réduire les animations » dans l’aide. La position de départ est prévue pour un usage assis ou debout face au livre.
 
-Dans une pièce, le stick gauche permet d’avancer dans la direction du regard, de reculer et de se déplacer latéralement. Le stick droit tourne la vue horizontalement. Sur Quest, le bouton B de la manette droite ramène au livre ou, en lecture, à la page précédente. Le casque contrôle l’inclinaison. La vitesse et les limites sont communes aux modes écran et VR.
+Dans une pièce, le stick gauche permet d’avancer dans la direction du regard, de reculer et de se déplacer latéralement. Le stick droit tourne la vue horizontalement. Sur Quest, deux appuis rapides sur B ouvrent le sommaire depuis le livre ou une scène. Un appui simple sur B ramène au livre ou, en lecture, à la page précédente. Le casque contrôle l’inclinaison. La vitesse et les limites sont communes aux modes écran et VR.
 
 Les modèles Touch Plus (Quest 3) des profils WebXR sont intégrés au fichier autonome. Les autres modèles reconnus sont chargés à la demande depuis le dossier `profiles/` du site, fourni par WebXR Input Profiles. Publier tout le dossier `dist/` pour les inclure. Sur téléphone, en suivi des mains ou sans modèle disponible, seuls les rayons de visée restent actifs.
 
@@ -59,6 +61,7 @@ Pour un test sur Quest, une adresse HTTP du réseau local ne suffit pas. Servir 
 - `src/book.ts` pilote la reliure et la feuille courbe recto verso. Une animation Babylon.js est positionnée au geste avec `goToFrame`.
 - `src/art.ts` dessine les imprimés et le grain des matériaux sur des textures dynamiques.
 - `src/apartment.ts` et `src/diorama.ts` construisent les décors 3D procéduraux. Les volumes statiques sont regroupés par matériau et seule la maquette courante est conservée.
+- `src/readingRoom.ts` construit en VR une pièce vitrée sur les quatre côtés. Le bureau reprend le chêne du plateau et adapte sa hauteur à celle du casque au début de la session.
 - `src/sky.ts` projette la baie sur une sphère à l’infini. La texture équirectangulaire `src/riviera-360.jpg` couvre 360° × 180° en 4 096 × 2 048 pixels. Elle reprend la vue de face de `src/riviera.png` et complète les angles manquants avec des vues générées pour ce projet. Une seule texture est chargée. Les reflets de la mer et le vol des mouettes (`src/gulls.ts`) s’animent sur écran et en VR. L’option « Réduire les animations » les fige. Le cadrage de lecture tient compte de l’inclinaison du livre. En exploration et en WebXR, la direction du regard détermine directement la partie du panorama affichée.
 - `src/world.ts` gère les contrôles, la caméra, l’éclairage et la transition à taille réelle. `src/headset.ts` gère la session WebXR.
 - `src/session.ts` vérifie les choix avant d’afficher une sauvegarde. `tests/chapters.test.mjs` couvre les parcours, les erreurs, les reprises et la cohérence du sommaire.

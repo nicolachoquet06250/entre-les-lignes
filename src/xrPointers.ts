@@ -22,7 +22,7 @@ function pointer(scene:Scene){
   beam.rotationQuaternion=new Quaternion()
   return {
     show(ray:Ray,distance:number,active:boolean){
-      if(active)mat.emissiveColor.set(.2,1,.6)
+      if(active)mat.emissiveColor.set(.73,.56,1)
       else mat.emissiveColor.set(1,.8,.4)
       beam.scaling.y=distance
       Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly,ray.direction,beam.rotationQuaternion!)

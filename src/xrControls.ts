@@ -45,15 +45,28 @@ export function controllerProfile(source:XRInputSource,profiles:Record<string,{p
 // On Quest Touch controllers, right button 5 is B (left button 5 is Y).
 export function questBackButton(){
   let held=false
-  return (sources:ArrayLike<XRInputSource>,state:{inside:boolean,index:number,busy:boolean})=>{
-    const pressed=Array.from(sources).some(source=>
+  let pending:{until:number,index:number,inside:boolean}|undefined
+  return (sources:ArrayLike<XRInputSource>,state:{inside:boolean,index:number,busy:boolean},now=performance.now())=>{
+    const right=Array.from(sources).find(source=>
       source.handedness==='right' && source.targetRayMode==='tracked-pointer' && !source.hand &&
-      source.gamepad?.connected!==false && source.gamepad?.buttons[5]?.pressed &&
+      source.gamepad?.connected!==false && source.gamepad?.buttons[5] &&
       source.profiles.some(id=>id.startsWith('meta-quest-touch-')||id.startsWith('oculus-touch')))
+    const pressed=!!right?.gamepad?.buttons[5]?.pressed
     const down=pressed&&!held
     held=pressed
-    if(!down||state.busy)return
-    if(state.inside)return 'return'
-    if(state.index>=0)return 'prev'
+    if(!right||state.busy){
+      pending=undefined
+      return
+    }
+    // Wait for the second rising edge before starting any page animation.
+    if(pending&&(pending.index!==state.index||pending.inside!==state.inside))pending=undefined
+    if(pending&&(down||now>=pending.until)){
+      const double=down&&now<=pending.until
+      pending=undefined
+      if(double)return 'contents'
+      if(state.inside)return 'return'
+      if(state.index>=0)return 'prev'
+    }
+    if(down)pending={until:now+320,inside:state.inside,index:state.index}
   }
 }

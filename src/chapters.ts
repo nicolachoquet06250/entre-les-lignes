@@ -1,3 +1,5 @@
+import { violet, accent } from './theme.ts'
+
 export interface Challenge {
   prompt: string
   choices: string[]
@@ -31,7 +33,7 @@ export const chapters: Chapter[] = [
     role: 'Développeur full stack & lead tech',
     story: 'Je conçois des applications web et des mondes en réalité virtuelle. À mes heures perdues, je chante, je lis des mangas et j’observe les étoiles.',
     skills: ['Web', 'Réalité virtuelle', 'Transmission'],
-    place: 'l’atelier', color: '#23776f', mission: 'Mon autoportrait',
+    place: 'l’atelier', color: violet, mission: 'Mon autoportrait',
     steps: [
       step('Pour la première prise, choisis une de mes passions.', ['Astronomie', 'Chant', 'Cinéma & mangas'], -1, ''),
       step('Deuxième prise. Quel projet veux-tu mettre en scène ?', ['Voxicraft', 'ArduinoBlock Studio', 'Mon portfolio'], -1, ''),
@@ -66,7 +68,7 @@ export const chapters: Chapter[] = [
   {
     id: 'azuriel', title: 'Azuriel / Ovadys', short: 'Azuriel Technologies / Ovadys', date: '2015 — 2017', role: 'Développeur PHP',
     story: 'Je développe le CRM d’une hotline. Il rapproche les appels Keyyo des fiches PrestaShop pour retrouver les commandes, les mémos et les échanges.',
-    skills: ['PHP', 'MySQL', 'Téléphonie IP'], place: 'la hotline', color: '#297c85', mission: 'Le deuxième appel',
+    skills: ['PHP', 'MySQL', 'Téléphonie IP'], place: 'la hotline', color: accent, mission: 'Le deuxième appel',
     steps: [
       step('Un numéro inconnu appelle pour une pompe en panne. Deux clients portent le nom Martin.', ['Fusionner', 'Créer un mémo', 'Choisir au hasard'], 1, 'Conserve le problème sur une fiche provisoire, le temps de vérifier son identité.'),
       step('Le client donne la commande P-482. Rattache l’appel à sa fiche.', ['Martin · P-428', 'Marin · P-4820', 'Martin · P-482'], 2, 'Le nom seul ne permet pas de trancher. Compare la référence complète.'),
@@ -132,7 +134,7 @@ export const chapters: Chapter[] = [
   {
     id: 'cnda', parent: 'norsys', title: 'CNDA – CNAM', short: 'CNDA – CNAM · AGDE', date: '2022 — 2023', role: 'Développeur front-end',
     story: 'Sur AGDE, je développe les interfaces qui guident les éditeurs de logiciels dans la vérification de conformité de leurs applications.',
-    skills: ['Vue', 'Quasar', 'TypeScript'], place: 'la salle AGDE', color: '#397884', mission: 'Un dossier bloqué',
+    skills: ['Vue', 'Quasar', 'TypeScript'], place: 'la salle AGDE', color: accent, mission: 'Un dossier bloqué',
     steps: [
       step('Demande fictive. Identité ✓, version ✓, justificatif absent. Où placer l’alerte ?', ['Accueil', 'Pièces jointes', 'Confirmation'], 1, 'La personne doit voir ce qui manque là où elle peut le corriger.'),
       step('Ajoute un raccourci vers la bonne action.', ['Déposer la pièce', 'Recommencer', 'Fermer'], 0, 'Le dossier contient déjà deux informations valides.'),
@@ -192,7 +194,12 @@ export type Spread = Pick<Chapter,'id'|'title'|'short'|'date'|'role'|'story'|'pl
   level:number
   entries?:Chapter[]
 }
-export const pages:Spread[]=[{...chapters[0],section:0,level:0}]
+export const pages:Spread[]=[
+  {...chapters[0],section:0,level:0},
+  {id:'contents',title:'Sommaire',short:'Sommaire',section:0,level:0,date:'',place:'',
+    role:'Entre les lignes',color:violet,story:'Choisis un chapitre ou une expérience pour ouvrir sa page.'}
+]
+export const contentsIndex=pages.findIndex(p=>p.id==='contents')
 function section(title:string,date:string,story:string,color:string,entries:Chapter[],employer?:Chapter){
   const section=pages[pages.length-1].section+1
   const level=chapters.indexOf(employer??entries[0])
@@ -202,12 +209,23 @@ function section(title:string,date:string,story:string,color:string,entries:Chap
 }
 section('Alternances','2014 — 2019',
   'De mon premier intranet à la migration d’un forum, cinq années entre les cours à Campus ID et quatre équipes de développement.',
-  '#245767',chapters.slice(1,5))
+  violet,chapters.slice(1,5))
 const agency=chapters[5]
-section(agency.title,agency.date,agency.story,'#20594f',missions,agency)
+section(agency.title,agency.date,agency.story,violet,missions,agency)
 section('Entreprendre et transmettre','Création et pédagogie',
   'En parallèle de mes missions, je cofonde Daftlink et j’accompagne des étudiants en BTS à Nice.',
-  '#743e39',chapters.slice(6,8))
+  violet,chapters.slice(6,8))
+
+// Shared vertical positions for the print and the mouse, touch and XR rays.
+export function contentsRows(left:boolean){
+  return pages.map((page,index)=>({page,index}))
+    .filter(({page,index})=>index!==contentsIndex&&(page.section<2)===left)
+    .map((row,i)=>({...row,y:left?350+i*146:132+i*124}))
+}
+export function contentsLink(left:boolean,v:number){
+  const row=contentsRows(left).find(r=>Math.abs(r.y-(1-v)*1280)<(left?73:62))
+  if(row)return {action:'page-'+row.index,label:row.page.title}
+}
 
 export const experiences=pages.filter(p=>p.section&&p.id===chapters[p.level].id).map(p=>chapters[p.level])
 export const levelAt=(index:number)=>pages[index]?.level??0

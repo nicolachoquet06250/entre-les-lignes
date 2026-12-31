@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { bookmarkColor } from './theme'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, ExternalLink, FileText, Glasses, List, Maximize, RotateCcw, Volume2, VolumeX, X } from 'lucide-vue-next'
-import { chapters, rooms, roomLabel, pages, portrait, levelAt, experiences } from './chapters'
+import { chapters, rooms, roomLabel, pages, contentsIndex, portrait, levelAt, experiences } from './chapters'
 import { initialState, pageOf, picksFor, take } from './session'
 import { logos, prepareLogos } from './logos'
 import { prepareCoverLogo } from './art'
@@ -78,6 +79,7 @@ function send(action:string){
     else if(action.startsWith('passion-')){state.hint=portrait[0][Number(action.slice(-1))];world?.refresh()}
     return
   }
+  if(action==='contents')return go(contentsIndex)
   if(action==='prev'||action==='next'||action==='open')go(state.index+(action==='prev'?-1:1))
   else if(action.startsWith('page-'))go(Number(action.slice(5)))
   else if(action.startsWith('level-')){
@@ -87,7 +89,7 @@ function send(action:string){
   else if(action==='enter'){
     if(state.inside)return
     if(state.index<0)return go(0)
-    if(spread.value.entries)return go(state.index+1)
+    if(state.index===contentsIndex||spread.value.entries)return go(state.index+1)
     play('fold')
     go(state.index,levelAt(state.index))
   }else if(action==='return'){
@@ -171,7 +173,8 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
           <span>Entre <i>les lignes</i></span>
         </button>
         <nav aria-label="Outils">
-          <button class="paper contents" aria-label="Sommaire" @click="state.panel='contents'"><List/><span>Sommaire</span></button>
+          <button v-if="state.index!==contentsIndex" class="paper contents" aria-label="Retour au sommaire" title="Retour au sommaire" @click="send('contents')"><List/><span>{{state.index>contentsIndex||state.inside?'Retour au sommaire':'Sommaire'}}</span></button>
+          <button v-else class="paper contents" aria-label="Liste des pages" @click="state.panel='contents'"><List/><span>Liste des pages</span></button>
           <button v-if="!state.inside" class="paper cv" aria-label="Lire le CV" @click="state.panel='resume'"><FileText/><span>Lire le CV</span></button>
           <button class="paper icon audio" :aria-label="state.muted?'Activer le son':'Couper le son'" :title="state.muted?'Activer le son':'Couper le son'" @click="toggleSound()"><VolumeX v-if="state.muted"/><Volume2 v-else/></button>
           <button v-if="state.xrAvailable" class="paper icon" aria-label="Entrer en VR" title="Entrer en VR" @click="send('vr')"><Glasses/></button>
@@ -186,7 +189,7 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
       <section v-if="!state.inside" class="reading" aria-label="Feuilleter le livre">
         <output v-if="state.hover&&!state.busy" class="hover">{{state.hover}}</output>
         <div class="mobile-title" v-if="!state.fallback&&state.index>=0">
-          <span>{{ state.index?'Chapitre 0'+spread.section:'Prologue' }}</span>
+          <span>{{ state.index===contentsIndex?'Entre les lignes':state.index?'Chapitre 0'+spread.section:'Prologue' }}</span>
           <h1><img v-for="url in logos[spread.id]" :key="url" :src="url" class="company-logo" alt=""/>{{spread.title}}</h1>
           {{spread.entries?spread.date:spread.role}}
         </div>
@@ -198,8 +201,8 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
           </button>
           <div class="middle">
             <button class="explore" :disabled="state.busy" @click="send('enter')">
-              <BookOpen v-if="state.index<0||spread.entries"/><Compass v-else/>
-              {{ state.index<0?'Ouvrir le livre':spread.entries?'Lire le chapitre':state.index===0?'Entrer dans l’atelier':'Explorer '+spread.place }}
+              <BookOpen v-if="state.index<0||state.index===contentsIndex||spread.entries"/><Compass v-else/>
+              {{ state.index<0?'Ouvrir le livre':state.index===contentsIndex?'Lire le chapitre 1':spread.entries?'Lire le chapitre':state.index===0?'Entrer dans l’atelier':'Explorer '+spread.place }}
               <ArrowRight/>
             </button>
             <div class="dots" aria-label="Accès rapide aux chapitres">
@@ -256,7 +259,8 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
         <h1 id="panelTitle">Sommaire</h1>
         <p>{{ count }} / {{chapters.length}} scènes terminées</p>
         <button class="row" @click="go(-1)"><BookOpen/>Couverture<ChevronRight/></button>
-        <button v-for="(ch,i) of pages" :key="ch.id" class="row" :class="{divider:ch.entries,sub:chapters[ch.level].parent}"
+        <button v-for="(ch,i) of pages" :key="ch.id" class="row" :class="{divider:ch.entries||i===0,sub:chapters[ch.level].parent}"
+          :style="ch.entries||i===0?{backgroundColor:bookmarkColor(ch.section)}:undefined"
           :aria-current="i===state.index?'page':undefined" @click="go(i)">
           <small v-if="(ch.entries&&!logos[ch.id])||!i">0{{ch.section}}</small>
           <span v-else class="marks"><img v-for="url in logos[ch.id]" :key="url" class="company-logo" :src="url" alt=""/></span>
@@ -291,7 +295,7 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
         <p>Dans l’atelier, pointe le télescope, le micro ou la bibliothèque pour ta première prise. À l’agence, tu peux aussi déplacer le moniteur directement sur la maquette.</p>
         <p>Échap te ramène au livre. La touche R relance le défi. M ouvre le sommaire. Les choix validés sont enregistrés sur cet appareil lorsque le navigateur l’autorise.</p>
         <h2>Réalité virtuelle</h2>
-        <p v-if="state.xrAvailable">Utilise le bouton lunettes. Vise les pages et les commandes avec ta manette, puis presse la gâchette pour valider. Dans une pièce, utilise le stick gauche pour marcher et le droit pour tourner. Sur Quest, le bouton B de la manette droite ramène au livre ou, en lecture, à la page précédente.</p>
+        <p v-if="state.xrAvailable">Utilise le bouton lunettes. Vise les pages et les commandes avec ta manette, puis presse la gâchette pour valider. Dans une pièce, utilise le stick gauche pour marcher et le droit pour tourner. Sur Quest, le bouton B de la manette droite ramène au livre ou, en lecture, à la page précédente. Deux appuis rapides sur B ouvrent le sommaire.</p>
         <p v-else>Le mode VR nécessite un navigateur WebXR compatible et un site servi en HTTPS, ou localhost. Une fois la session disponible, le bouton lunettes apparaît dans la barre du haut.</p>
         <label><input type="checkbox" v-model="state.reduced"/> Réduire les animations</label>
         <label><input type="checkbox" :checked="!state.muted" @change="toggleSound()"/> Bruitages et ambiance marine</label>

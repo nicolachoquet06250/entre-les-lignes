@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {chapters,missions,pages,levelAt,evaluate,portrait} from '../src/chapters.ts'
+import {chapters,missions,pages,contentsRows,contentsLink,levelAt,evaluate,portrait} from '../src/chapters.ts'
 import {pageOf,restoreProgress} from '../src/session.ts'
 
 test('Les trois chapitres regroupent les expériences et les quatre clients et l’atelier IA de Norsys',()=>{
@@ -14,7 +14,7 @@ test('Les trois chapitres regroupent les expériences et les quatre clients et l
   assert.equal(pages[pageOf(5)+1].id,'orange')
   assert.equal(pages[pageOf(4)].date,'2017 — 2019')
   assert.equal(pages[0].id,'atelier')
-  assert.equal(pages.length,chapters.length+openings.length-1)
+  assert.equal(pages.length,chapters.length+openings.length)
   assert.equal(new Set(pages.map(c=>c.id)).size,pages.length)
   for(const intro of openings){
     const first=pages.indexOf(intro)+1
@@ -54,4 +54,17 @@ test('Un portrait est disponible pour chaque combinaison',()=>{
 test('Les sauvegardes inconnues ou invalides restent sans effet',()=>{
   assert.deepEqual(restoreProgress('{'),{})
   assert.deepEqual(restoreProgress('{"unknown": [1], "santiane":[1,2,1], "atelier":[null]}'),{santiane:[1],atelier:[]})
+})
+
+test('Le sommaire suit le prologue et dessert chaque double page',()=>{
+  assert.deepEqual(pages.slice(0,3).map(p=>p.title),['Nicolas Choquet','Sommaire','Alternances'])
+  const links=[]
+  for(const left of [true,false]){
+    for(const {page,index,y} of contentsRows(left)){
+      const link=contentsLink(left,1-y/1280)
+      assert.deepEqual(link,{action:'page-'+index,label:page.title})
+      links.push(page.id)
+    }
+  }
+  assert.deepEqual(links,pages.filter(p=>p.id!=='contents').map(p=>p.id))
 })

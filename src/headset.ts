@@ -7,7 +7,7 @@ import { questBackButton, sticks } from './xrControls'
 import { connectPointers } from './xrPointers'
 import type { Scene } from '@babylonjs/core/scene'
 import { Model, button, V } from './model'
-import { pages, chapters, rooms, roomLabel } from './chapters'
+import { pages, contentsIndex, chapters, rooms, roomLabel } from './chapters'
 import { picksFor, type State } from './session'
 import { paper, ink, wrap, sans, serif } from './art'
 
@@ -32,8 +32,9 @@ export class Headset {
       const back=questBackButton()
       manager.onXRSessionEnded.add(()=>back([],this.s))
       manager.onXRFrameObservable.add(frame=>{
-        const action=back(frame.session.inputSources,this.s)
-        if(action&&this.s.xr&&frame.session.visibilityState==='visible')this.send(action)
+        const active=this.s.xr&&frame.session.visibilityState==='visible'
+        const action=back(active?frame.session.inputSources:[],this.s)
+        if(action)this.send(action)
       })
       this.disconnect=connectPointers(this.scene,manager,action=>{
         if(this.s.xr&&!this.s.busy)this.send(action)
@@ -78,9 +79,10 @@ export class Headset {
     }
     if(!s.inside){
       if(s.index>=0)tile('prev',s.index===0?'Couverture':'Précédent',-.34,.075)
-      tile('enter',s.index<0?'Ouvrir':pages[s.index].entries?'Lire':'Entrer',0,.075)
+      tile('enter',s.index<0?'Ouvrir':s.index===contentsIndex?'Chapitre 1':pages[s.index].entries?'Lire':'Entrer',0,.075)
       if(s.index<pages.length-1)tile('next','Suivant',.34,.075)
-      tile('quit','Sortir de VR',0,.175)
+      if(s.index!==contentsIndex)tile('contents','Sommaire',-.17,.175)
+      tile('quit','Sortir de VR',s.index===contentsIndex?0:.17,.175)
     }else{
       const ch=chapters[s.level], picks=picksFor(s)
       const step=ch.steps[picks.length]
@@ -92,9 +94,10 @@ export class Headset {
       })
       hud.plane([0,.045,1.016],1,.297,mat)
       step?.choices.forEach((v,i)=>tile('answer-'+i,v,(i-1)*.34,-.16))
-      tile('return','Livre',-.34,-.264)
-      tile('reset','Rejouer',0,-.264)
-      tile('quit','Sortir de VR',.34,-.264)
+      tile('return','Livre',-.39,-.264,.245)
+      tile('contents','Sommaire',-.13,-.264,.245)
+      tile('reset','Rejouer',.13,-.264,.245)
+      tile('quit','Sortir de VR',.39,-.264,.245)
       if(ch.id==='norsys'||ch.parent){
         const spacing=1.08/rooms.length
         rooms.forEach((cl,i)=>tile('level-'+chapters.indexOf(cl),roomLabel(cl),(i-(rooms.length-1)/2)*spacing,.27,spacing-.01,.071))

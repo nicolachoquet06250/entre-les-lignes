@@ -1,3 +1,4 @@
+import { violet, bookmarkColor } from './theme'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer'
@@ -8,7 +9,7 @@ import type { Scene } from '@babylonjs/core/scene'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { Model, PI, button, clamp } from './model'
 import { cover, leaf } from './art'
-import { chapterRow, pages } from './chapters'
+import { chapterRow, contentsIndex, contentsLink, pages } from './chapters'
 
 export const width=4.16, depth=5.28, height=.28
 const n=56
@@ -79,7 +80,7 @@ export class Book {
     for(const s of [-1,1]){
       const m = s<0?this.half:this.stack
       m.root.parent=body.root
-      m.box([s*2.12,.058,0],[4.32,.116,5.55],'#173d3a')
+      m.box([s*2.12,.058,0],[4.32,.116,5.55],violet)
       m.box([s*2.12,.122,0],[4.3,.014,5.52],'#b98443')
       m.box([s*2.08,.198,0],[4.14,.137,5.26],'#dcc49d')
       for(let i=0;i<8;i++){
@@ -88,16 +89,17 @@ export class Book {
       }
       m.batch()
     }
-    body.cyl([0,.115,0],.29,5.53,'#143634',.29,28,[PI/2,0,0])
+    body.cyl([0,.115,0],.29,5.53,'#11143d',.29,28,[PI/2,0,0])
     body.box([.16,.22,-2.945],[.26,.028,.75],'#ad3d28',[.3,0,0])
     for(let i=0;i<pages.length;i++){
       const page=pages[i]
       if(i!==0&&!page.entries)continue
       const z=2.05-page.section*1.32
-      const tab=button(body.box([4.36,.205,z],[.43,.045,.477],pages[i].color),'page-'+i)
+      const tabColor=bookmarkColor(page.section)
+      const tab=button(body.box([4.36,.205,z],[.43,.045,.477],tabColor),'page-'+i)
       tab.metadata.label=pages[i].short
       const txt=body.texture('tab'+i,90,120,(c,w,h)=>{
-        c.fillStyle=pages[i].color;c.fillRect(0,0,w,h)
+        c.fillStyle=tabColor;c.fillRect(0,0,w,h)
         c.fillStyle='#fffae5';c.font='600 43px Inter, Arial';c.textAlign='center'
         c.fillText('0'+page.section,w/2,77)
       })
@@ -115,10 +117,15 @@ export class Book {
     this.group.start(false).pause()
     this.show(0)
   }
-  private print(i:number,left:boolean){
+  private print(i:number,left:boolean,preview=false){
     const key=i+':'+left
     if(!this.textures.has(key)){
-      const mat=this.model.texture(key,1024,1280,i<0?cover:leaf(pages[i],i,left))
+      const draw=i<0?cover:leaf(pages[i],i,left,preview)
+      // Passing pages are never left open. Avoid full-resolution texture uploads in XR.
+      const mat=preview?this.model.texture(key,512,640,c=>{
+        c.scale(.5,.5)
+        draw(c,1024,1280)
+      }):this.model.texture(key,1024,1280,draw)
       this.textures.set(key,mat)
     }
     return this.textures.get(key)!
@@ -133,7 +140,8 @@ export class Book {
     this.right.mesh.name=i<0?'open':'next'
     this.right.mesh.metadata.action=this.right.mesh.name
     const entries=pages[i]?.entries
-    this.right.mesh.metadata.link=entries ? (v:number)=>{
+    this.left.mesh.metadata.link=i===contentsIndex?(v:number)=>contentsLink(true,v):undefined
+    this.right.mesh.metadata.link=i===contentsIndex?(v:number)=>contentsLink(false,v):entries ? (v:number)=>{
       const row=entries.findIndex((_,n)=>Math.abs(chapterRow(n,entries.length)-(1-v)*1280)<(entries.length===5?75:80))
       if(row>=0)return {action:'page-'+(i+row+1),label:entries[row].title}
     } : undefined
@@ -147,17 +155,17 @@ export class Book {
       }
     }
   }
-  begin(i:number) {
+  begin(i:number,preview=false) {
     this.next=i
     const forward=i>this.index
     this.sign=forward?1:-1
     const a=forward?this.index:i, b=forward?i:this.index
-    if(a>=0) this.left.material=this.print(a,true)
+    if(a>=0) this.left.material=this.print(a,true,preview&&i===a)
     this.left.mesh.setEnabled(a>=0)
     this.half.root.setEnabled(true)
-    this.right.material=this.print(b,false)
-    this.moving.material=this.print(a,false)
-    this.backside.material=this.print(b,true)
+    this.right.material=this.print(b,false,preview&&i===b)
+    this.moving.material=this.print(a,false,preview&&i===a)
+    this.backside.material=this.print(b,true,preview&&i===b)
     this.seek(0)
   }
   seek(p:number) {
