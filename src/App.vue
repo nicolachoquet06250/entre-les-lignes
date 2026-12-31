@@ -6,9 +6,10 @@ import { desktopAction } from './desktop'
 import { bookmarkColor } from './theme'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, ExternalLink, FileText, Glasses, Globe, Images, List, Maximize, RotateCcw, Volume2, VolumeX, X } from 'lucide-vue-next'
-import { chapters, rooms, roomLabel, pages, contentsIndex, projectIndex, firstProject, directoryFor, portrait, levelAt, experiences } from './chapters'
+import { chapters, rooms, roomLabel, pages, contentsIndex, guestbookIndex, projectIndex, firstProject, directoryFor, portrait, levelAt, experiences } from './chapters'
 import { initialState, pageOf, picksFor, take } from './session'
 import { logos, prepareLogos } from './logos'
+import { installGuestbook } from './guestbook'
 import { prepareCoverLogo } from './art'
 import { createWorld } from './world'
 import { Sounds } from './sound'
@@ -19,7 +20,6 @@ import { readRoute } from './routes'
 const state=reactive(initialState())
 state.index=initialIndex
 state.level=levelAt(initialIndex)
-publishPage(state.index)
 
 // A popstate may arrive mid-flip. Only the latest destination should win.
 let pending:number|undefined
@@ -102,9 +102,36 @@ function go(to:number,enterLevel?:number){
   if(world)world.turn(to,visit)
   else {state.index=to;state.level=levelAt(to);visit()}
 }
+const guestApi=import.meta.env.VITE_GUESTBOOK_API_URL?.trim().replace(/\/+$/,'')
+async function loadGuestbook(){
+  const guest=pages[guestbookIndex]
+  try{
+    if(!guestApi&&location.protocol==='file:')throw Error()
+    const base=readRoute(new URL(location.href)).base
+    const url=guestApi?guestApi+'/recommendations':new URL('livre-d-or/messages.json',base)
+    const response=await fetch(url,{signal:AbortSignal.timeout(5000)})
+    if(!response.ok)throw Error()
+    installGuestbook(await response.json())
+    if(!guest.entries?.length)guest.story='Aucune recommandation publiée pour le moment.'
+    state.index=readRoute(new URL(location.href)).index
+  }catch{
+    guest.story='Les recommandations sont momentanément indisponibles.'
+  }
+  publishPage(state.index)
+}
+
 function send(action:string){
   if(state.busy)return
   if(state.xr&&desktopAction(state.desktop,action))return
+  if(action==='enter'&&spread.value.recommendation){
+    if(state.xr)go(guestbookIndex)
+    else state.panel='guestbook'
+    return
+  }
+  if(action==='enter'&&state.index===guestbookIndex&&!spread.value.entries?.length){
+    if(!state.xr)state.panel='contents'
+    return
+  }
   if(action==='gallery'&&illustration.value&&!state.xr){
     zoomed.value=false
     state.panel='gallery'
@@ -209,7 +236,7 @@ onMounted(async()=>{
   window.addEventListener('popstate',restorePage)
   try {
     const fonts=['600 24px Inter','400 24px Inter','500 36px "EB Garamond"','italic 500 36px "EB Garamond"'].map(f=>document.fonts.load(f))
-    await Promise.all([...fonts,prepareCoverLogo(),prepareLogos(),prepareGallery(),prepareArtwork()])
+    await Promise.all([loadGuestbook(),...fonts,prepareCoverLogo(),prepareLogos(),prepareGallery(),prepareArtwork()])
     if(canvas.value)world=createWorld(canvas.value,state,send)
   }catch(error){
     console.error(error)
@@ -265,8 +292,8 @@ onUnmounted(()=>{window.removeEventListener('popstate',restorePage);window.remov
           </button>
           <div class="middle">
             <button class="explore" :disabled="state.busy" @click="send('enter')">
-              <BookOpen v-if="state.index<0||state.index===contentsIndex||spread.entries||spread.directory!==undefined||spread.project"/><Compass v-else/>
-              {{ state.index<0?'Ouvrir le livre':state.index===contentsIndex?'Lire le chapitre 1':spread.project?'Sommaire des projets':spread.directory!==undefined?'Lire la première fiche':spread.entries?'Lire le chapitre':state.index===0?'Entrer dans l’atelier':'Explorer '+spread.place }}
+              <BookOpen v-if="state.index<0||state.index===contentsIndex||spread.recommendation||spread.entries||spread.directory!==undefined||spread.project"/><Compass v-else/>
+              {{ state.index<0?'Ouvrir le livre':state.index===contentsIndex?'Lire le chapitre 1':spread.project?'Sommaire des projets':spread.directory!==undefined?'Lire la première fiche':spread.recommendation?'Lire le message':spread.id==='guestbook'?(spread.entries?.length?'Lire les messages':'Sommaire'):spread.entries?'Lire le chapitre':state.index===0?'Entrer dans l’atelier':'Explorer '+spread.place }}
               <ArrowRight/>
             </button>
             <div v-if="!state.busy&&(illustration||spread.id==='soph-ia'||site)" class="projectTools">
@@ -337,6 +364,13 @@ onUnmounted(()=>{window.removeEventListener('popstate',restorePage);window.remov
           <span aria-live="polite">{{slide+1}} / {{slides.length}}</span>
           <button class="circle" aria-label="Illustration suivante" @click="changeSlide(1)"><ChevronRight/></button>
         </div>
+      </template>
+      <template v-if="state.panel==='guestbook'">
+        <h1 id="panelTitle">Livre d’or</h1>
+        <figure class="recommendation">
+          <blockquote>{{spread.story}}</blockquote>
+          <figcaption><strong>{{spread.title}}</strong><div>{{spread.date}}</div></figcaption>
+        </figure>
       </template>
       <template v-if="state.panel==='contents'">
         <h1 id="panelTitle">Sommaire</h1>

@@ -36,18 +36,18 @@ function windowControls(index:number){
     {action:'minimize',label:'Réduire',x:900,y:0,w:100,h:78},
     {action:'resize',label:'Agrandir ou restaurer',x:1000,y:0,w:100,h:78},
     {action:'close',label:'Fermer',x:1100,y:0,w:100,h:78},
-    {action:'contents',label:'Sommaire',x:20,y:88,w:366,h:76,selected:index===contentsIndex},
+    {action:'contents',label:'Sommaire',x:20,y:86,w:366,h:66,selected:index===contentsIndex},
   ]
   pages.forEach((page,i)=>{
     if(i!==0&&!page.entries)return
     controls.push({action:'page-'+i,label:i===0?'Prologue':page.title,
-      x:20,y:172+page.section*86,w:366,h:78,section:page.section,
+      x:20,y:158+page.section*74,w:366,h:68,section:page.section,
       selected:index!==contentsIndex&&current?.section===page.section})
   })
   const website=current&&projectSites[current.id]
   if(website)controls.push({action:'website',label:'Ouvrir le site de '+current.short,x:1024,y:338,w:96,h:96})
   controls.push(
-    {action:'enter',label:!current?'Ouvrir le livre':index===contentsIndex?'Lire le chapitre 1':current.project?'Sommaire des projets':current.directory!==undefined?'Lire la première fiche':current.entries?'Lire le chapitre':index===0?'Entrer dans l’atelier':'Explorer la scène',x:484,y:338,w:website?524:636,h:96},
+    {action:'enter',label:!current?'Ouvrir le livre':index===contentsIndex?'Lire le chapitre 1':current.recommendation?'Retour au livre d’or':current.id==='guestbook'?'Lire les messages':current.project?'Sommaire des projets':current.directory!==undefined?'Lire la première fiche':current.entries?'Lire le chapitre':index===0?'Entrer dans l’atelier':'Explorer la scène',x:484,y:338,w:website?524:636,h:96},
     {action:'prev',label:index===0?'Couverture':'Précédent',x:438,y:484,w:352,h:98,disabled:index<0},
     {action:'next',label:'Suivant',x:814,y:484,w:352,h:98,disabled:index===pages.length-1}
   )
@@ -191,8 +191,8 @@ export function paintDesktop(c:CanvasRenderingContext2D,index:number,muted:boole
         }else for(let i=-1;i<=1;i++)box(x+30,cy+i*15-3,46,6,3,violet)
         const [first,second]=b.label.split(' et ')
         if(second){
-          text(first,x+104,cy-18,32,ink,w-113)
-          text('et '+second,x+104,cy+18,32,ink,w-113)
+          text(first,x+104,cy-15,28,ink,w-113)
+          text('et '+second,x+104,cy+15,28,ink,w-113)
         }else text(b.label,x+104,cy,36,ink,w-113)
       }else{
         c.textAlign='center'

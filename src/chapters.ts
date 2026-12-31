@@ -201,6 +201,7 @@ export type Spread = Pick<Chapter,'id'|'title'|'short'|'date'|'role'|'story'|'pl
   section:number
   level:number
   entries?:Pick<Chapter,'id'|'title'|'date'>[]
+  recommendation?:boolean
   project?:Project
   directory?:number
 }
@@ -253,14 +254,21 @@ export function projectLink(left:boolean,v:number,directory:number){
   if(row)return {action:'page-'+row.index,label:row.project.title}
 }
 
+export const guestbookIndex=pages.length
+pages.push({
+  id:'guestbook',title:'Livre d’or',short:'Livre d’or',role:'Chapitre 05',date:'Recommandations',
+  story:'Découvrez les recommandations des personnes qui ont travaillé avec Nicolas Choquet au fil de son parcours.',
+  section:5,level:0,place:'',color:violet,entries:[]
+})
+
 // Shared vertical positions for the print and the mouse, touch and XR rays.
 export function contentsRows(left:boolean){
   return pages.map((page,index)=>({page,index}))
-    .filter(({page,index})=>index!==contentsIndex&&index<=projectIndex&&(page.section<2)===left)
-    .map((row,i)=>({...row,y:left?350+i*146:115+i*115}))
+    .filter(({page,index})=>index!==contentsIndex&&(index<=projectIndex||index===guestbookIndex)&&(page.section<2)===left)
+    .map((row,i)=>({...row,y:left?350+i*146:92+i*106}))
 }
 export function contentsLink(left:boolean,v:number){
-  const row=contentsRows(left).find(r=>Math.abs(r.y-(1-v)*1280)<(left?73:57))
+  const row=contentsRows(left).find(r=>Math.abs(r.y-(1-v)*1280)<(left?73:53))
   if(row)return {action:'page-'+row.index,label:row.page.title}
 }
 

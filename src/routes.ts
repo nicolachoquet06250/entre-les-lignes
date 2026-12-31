@@ -7,7 +7,7 @@ export function pagePath(index:number){
   const page=pages[index]
   const chapter=pages.find(p=>p.entries&&p.section===page.section)
   const prefix=chapter&&chapter!==page?slug(chapter.title)+'/':''
-  return prefix+slug(page.title)+'/'
+  return prefix+(page.recommendation?page.id:slug(page.title))+'/'
 }
 export const indices=[-1,...pages.keys()]
 
@@ -16,7 +16,8 @@ export function readRoute(url:URL){
   const offline=url.protocol==='file:'
   const path=offline?'/'+url.hash.slice(1):url.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/')
   const index=indices.find(i=>path.endsWith('/'+pagePath(i))&&i!==0)??0
-  const base=new URL(offline?url.pathname:path.slice(0,path.length-pagePath(index).length),url)
+  const root=path.replace(/livre-d-or\/recommandation-\d+\/$/,'')
+  const base=new URL(offline?url.pathname:root===path?path.slice(0,path.length-pagePath(index).length):root,url)
   return {index,base}
 }
 
@@ -25,7 +26,7 @@ export function metadata(index:number,site:URL){
   const name='Entre les lignes'
   const title=(index===0?'':(page?.title??'Couverture')+' — ')+name+' — Nicolas Choquet'
   const description=index===contentsIndex
-    ? 'Retrouve les alternances de Nicolas Choquet, ses missions chez Norsys, ses expériences d’entrepreneur et d’enseignant ainsi que ses projets personnels.'
+    ? 'Retrouve les alternances de Nicolas Choquet, ses missions chez Norsys, ses expériences d’entrepreneur et d’enseignant, ses projets personnels et son livre d’or.'
     : page?.story??'Feuilletez le CV en relief de Nicolas Choquet, développeur full stack à Sophia-Antipolis. Explorez ses missions sur écran ou en réalité virtuelle.'
   const url=new URL(pagePath(index),site).href
   const image=new URL('partage.png',site).href

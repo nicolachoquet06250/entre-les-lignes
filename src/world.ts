@@ -200,7 +200,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     const k=1-Math.exp(-dt*5.2)
     tilt=lerp(tilt,aimY,k);pan=lerp(pan,aimX,k)
     const focus=closed*2.08
-    const miniOn=shown>=0&&shown!==contentsIndex&&pages[shown].directory===undefined&&!pages[shown].project&&(!pages[shown].entries||inside>0)&&fold>.001
+    const miniOn=shown>=0&&shown!==contentsIndex&&pages[shown].directory===undefined&&!pages[shown].project&&!pages[shown].recommendation&&(!pages[shown].entries||inside>0)&&fold>.001
     const root=mini.m.root
     root.setEnabled(miniOn)
     contact.setEnabled(miniOn&&inside<.92)

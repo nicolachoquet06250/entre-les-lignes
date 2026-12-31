@@ -96,7 +96,7 @@ export class Book {
     for(let i=0;i<pages.length;i++){
       const page=pages[i]
       if(i!==0&&!page.entries)continue
-      const z=2.05-page.section*1.025
+      const z=2.1-page.section*.84
       const tabColor=bookmarkColor(page.section)
       const tab=button(body.box([4.36,.205,z],[.43,.045,.477],tabColor),'page-'+i)
       tab.metadata.label=pages[i].short

@@ -1,7 +1,20 @@
 import { cp, mkdir, writeFile } from 'node:fs/promises'
 import { socialImages } from './socialImages.mjs'
 import { extraImageTags, indices, metadata, pagePath } from '../src/routes.ts'
+import { installGuestbook } from '../src/guestbook.ts'
+import { published } from '../api/server.mjs'
 import { build } from 'vite'
+
+// Generate direct links for published messages without embedding them in the standalone bundle.
+const api=process.env.VITE_GUESTBOOK_API_URL?.trim().replace(/\/+$/,'')
+let snapshot
+try{
+  snapshot=api?await (await fetch(api+'/recommendations',{signal:AbortSignal.timeout(8000)})).json():await published()
+  installGuestbook(snapshot)
+}catch{
+  snapshot={error:'source_unavailable'}
+  console.warn('Livre d’or indisponible pendant la compilation')
+}
 
 // Vite reads src/index.html. Assemble the generated assets in memory so the
 // root index can be opened via file://.
@@ -50,6 +63,7 @@ for(const index of indices){
   await writeFile('dist/'+path+'index.html',page)
 }
 
+if(!api)await writeFile('dist/livre-d-or/messages.json',JSON.stringify(snapshot))
 const html = documentFor(0)
   .replace(/<link [^>]*href="([^"]+\.css)"[^>]*>/g, (_, path) =>
     '<style>' + take(path).replaceAll(/<\/style/gi, '<\\/style') + '</style>')

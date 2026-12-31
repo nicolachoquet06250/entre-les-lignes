@@ -1,6 +1,12 @@
 # Entre les lignes
 
-Portfolio en relief de Nicolas Choquet, développé avec Vue 3, TypeScript, Vite et Babylon.js. Après le prologue et le sommaire interactif, quatre chapitres structurent le livre. « Alternances » rassemble Santiane, ICE Computer, Azuriel / Ovadys et Doctissimo. « Norsys » présente mon rôle et mes quatre missions client, d’Orange à Euclyde, puis mes projets internes de développement IA. « Entreprendre et transmettre » réunit Daftlink et IRIS Nice. « Projets personnels » réunit mes créations dans trois doubles pages de sommaire qui donnent accès à 30 fiches illustrées. Chaque fiche permet de revenir à son sommaire. Sur les fiches et le portable VR, le globe ouvre le site associé lorsqu’une adresse est renseignée dans `src/projectSites.ts`. Chaque chapitre s’ouvre sur un sommaire cliquable. Les onglets mènent au prologue et aux quatre ouvertures de chapitre.
+Portfolio en relief de Nicolas Choquet, développé avec Vue 3, TypeScript, Vite et Babylon.js. Après le prologue et le sommaire interactif, cinq chapitres structurent le livre. « Alternances » rassemble Santiane, ICE Computer, Azuriel / Ovadys et Doctissimo. « Norsys » présente mon rôle et mes quatre missions client, d’Orange à Euclyde, puis mes projets internes de développement IA. « Entreprendre et transmettre » réunit Daftlink et IRIS Nice. « Projets personnels » réunit mes créations dans trois doubles pages de sommaire qui donnent accès à 30 fiches illustrées. Chaque fiche permet de revenir à son sommaire. Sur les fiches et le portable VR, le globe ouvre le site associé lorsqu’une adresse est renseignée dans `src/projectSites.ts`. Chaque chapitre s’ouvre sur un sommaire cliquable. Les onglets mènent au prologue et aux cinq ouvertures de chapitre.
+
+## Livre d’or
+
+Le dernier chapitre présente chaque recommandation sur une double page distincte. La signature figure à gauche et le texte à droite. Les liens directs utilisent l’identifiant du message. Le site et le [relais Node.js pour alwaysdata](api/README.md) sont en lecture seule.
+
+Avec `VITE_GUESTBOOK_API_URL`, le livre charge les messages au démarrage. Relancer la compilation Pages pour générer les liens directs et les cartes de partage des nouvelles recommandations. Sans cette variable, la compilation génère une copie filtrée dans `dist/livre-d-or/messages.json`, actualisée à chaque déploiement. Le fichier autonome hors ligne ne contient pas les recommandations.
 
 ## Ouvrir le livre
 

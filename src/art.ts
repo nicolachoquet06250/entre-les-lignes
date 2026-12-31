@@ -195,6 +195,19 @@ function opening(c:CanvasRenderingContext2D,page:Spread,index:number,left:boolea
   entries.forEach((entry,i)=>{
     const y=chapterRow(i,entries.length)
     stroke(c,[[118,y-72],[916,y-72]],'#c3995b',2)
+    if(page.id==='guestbook'){
+      c.font=sans(36)
+      c.fillStyle=gold
+      c.fillText(String(i+1).padStart(2,'0'),120,y+16)
+      c.fillStyle=ink
+      c.font=serif(58)
+      c.fillText(entry.title,208,y+4,592)
+      c.font=sans(28)
+      c.fillText(entry.date,210,y+51,586)
+      c.fillStyle=gold
+      c.fillText('p. '+((index+i+1)*2+1),837,y+8)
+      return
+    }
     drawLogos(c,entry.id,118,y,92)
     c.fillStyle=ink
     c.font=serif(68)
@@ -219,7 +232,7 @@ function contents(c:CanvasRenderingContext2D,left:boolean){
     const x=left?98:112
     if(heading){
       c.fillStyle=bookmarkColor(page.section)
-      c.fillRect(x-14,y-54,841,108)
+      c.fillRect(x-14,y-49,841,98)
       c.fillStyle='#ffdc96'
       c.font=sans(36)
       c.fillText('0'+page.section,x+14,y+13)
@@ -231,7 +244,7 @@ function contents(c:CanvasRenderingContext2D,left:boolean){
       c.fillStyle=ink
       c.font=serif(54)
       c.fillText(page.title,x+166,y+17,537)
-      stroke(c,[[x,y+58],[x+805,y+58]],'#d2b88b',1)
+      stroke(c,[[x,y+52],[x+805,y+52]],'#d2b88b',1)
       c.fillStyle=gold
     }
     c.font=sans(30)
@@ -261,6 +274,47 @@ function projectDirectory(c:CanvasRenderingContext2D,left:boolean,page:Spread){
     c.fillStyle=gold
     c.fillText('p. '+(index*2+1),828,y+6)
   }
+}
+
+function recommendation(c:CanvasRenderingContext2D,page:Spread,left:boolean){
+  c.textAlign='center'
+  if(left){
+    c.fillStyle=ink
+    c.fillRect(66,72,884,1118)
+    c.fillStyle='#ffdc96'
+    c.font=sans(32)
+    c.fillText('L I V R E   D’ O R',508,216)
+    ornament(c,508,336,38,'#ffdc96')
+    c.fillStyle=paper
+    c.font=serif(96,true)
+    c.fillText(page.title,508,568,804)
+    c.font=sans(33)
+    c.fillText(page.date,508,676,780)
+    coastline(c,952,'#ffdc96')
+    return
+  }
+  c.fillStyle=gold
+  c.font=serif(164)
+  c.fillText('“',512,212)
+  c.fillStyle=ink
+  let size=55,lines:string[]=[]
+  for(;size>=20;size--){
+    c.font=serif(size,true)
+    lines=[]
+    for(const paragraph of page.story.split(/\r\n|\n\r|\r|\n/)){
+      let line=''
+      for(const word of paragraph.split(/\s+/)){
+        const next=line?line+' '+word:word
+        if(line&&c.measureText(next).width>800){lines.push(line);line=word}
+        else line=next
+      }
+      lines.push(line)
+    }
+    if(lines.length*size*1.22<=912)break
+  }
+  const step=Math.min(size*1.22,912/lines.length)
+  lines.forEach((text,i)=>c.fillText(text,512,652+(i-(lines.length-1)/2)*step,800))
+  ornament(c,512,1164,20,gold)
 }
 
 export function drawGallery(c:CanvasRenderingContext2D,i:number){
@@ -471,7 +525,8 @@ export function leaf(chapter: Spread, index: number, left: boolean,preview=false
     c.font=sans(27)
     const no = String(chapter.section).padStart(2,'0')
     const scene=chapters[chapter.level]
-    if(chapter.id==='contents')contents(c,left)
+    if(chapter.recommendation)recommendation(c,chapter,left)
+    else if(chapter.id==='contents')contents(c,left)
     else if(chapter.directory!==undefined)projectDirectory(c,left,chapter)
     else if(chapter.project)projectSheet(c,chapter.project,index,left)
     else if(chapter.entries){

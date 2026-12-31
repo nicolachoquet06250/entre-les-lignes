@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import {chapters,missions,pages,projectIndex,firstProject,directoryFor,projectRows,projectLink,contentsRows,contentsLink,levelAt,evaluate,portrait} from '../src/chapters.ts'
 import {pageOf,restoreProgress} from '../src/session.ts'
 
-test('Les quatre chapitres regroupent les expériences et les quatre clients et l’atelier IA de Norsys',()=>{
+test('Les cinq chapitres regroupent les expériences et les quatre clients et l’atelier IA de Norsys',()=>{
   const openings=pages.filter(p=>p.entries)
-  assert.deepEqual(openings.map(p=>p.title),['Alternances','Norsys','Entreprendre et transmettre','Projets personnels'])
+  assert.deepEqual(openings.map(p=>p.title),['Alternances','Norsys','Entreprendre et transmettre','Projets personnels','Livre d’or'])
   assert.deepEqual(openings[0].entries.map(c=>c.title),['Santiane','ICE Computer','Azuriel / Ovadys','Doctissimo'])
   assert.deepEqual(missions.map(c=>c.id),['orange','cnda','cpam','euclyde','ia'])
   assert.deepEqual(openings[1].entries,missions)
