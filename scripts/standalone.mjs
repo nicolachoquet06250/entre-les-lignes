@@ -1,3 +1,4 @@
+import { appHead, buildPwa } from './pwa.mjs'
 import { cp, mkdir, writeFile } from 'node:fs/promises'
 import { socialImages } from './socialImages.mjs'
 import { extraImageTags, indices, metadata, pagePath } from '../src/routes.ts'
@@ -56,10 +57,12 @@ await cp('src/partage.png','dist/partage.png')
 for(const index of indices){
   const path=pagePath(index)
   const prefix='../'.repeat(path.split('/').length-1)||'./'
-  const page=documentFor(index).replaceAll('./assets/',prefix+'assets/')
+  const page=documentFor(index).replaceAll('./assets/',prefix+'assets/').replace('</head>',appHead(prefix))
   await mkdir('dist/'+path,{recursive:true})
   await writeFile('dist/'+path+'index.html',page)
 }
+
+await buildPwa(files.keys(), indices.map(pagePath))
 
 const html = documentFor(0)
   .replace(/<link [^>]*href="([^"]+\.css)"[^>]*>/g, (_, path) =>

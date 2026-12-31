@@ -5,7 +5,7 @@
   --paper:#fff9ea;
   --ochre:#966334;
   --serif:"EB Garamond",Georgia,serif;
-  --pad:clamp(18px,3vw,54px);
+  --pad:max(clamp(18px,3vw,54px),env(safe-area-inset-left),env(safe-area-inset-right));
   --shadow:0 6px 21px #2b1d0a24,0 1px 3px #2b1d0a26;
   font-synthesis:none;
   -webkit-font-smoothing:antialiased
@@ -124,7 +124,7 @@ footer{top:auto;bottom:calc(3.2vh + env(safe-area-inset-bottom));display:grid;gr
   .answers button{font-size:13px;padding:7px 9px}
 }
 @media(max-width:590px) {
-  :root{--pad:14px}
+  :root{--pad:max(14px,env(safe-area-inset-left),env(safe-area-inset-right))}
   .brand{font-size:24px;gap:7px}
   header{gap:7px;padding-top:calc(15px + env(safe-area-inset-top))}
   .paper:not(.back),.circle{width:40px;height:40px;min-height:40px}

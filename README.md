@@ -87,3 +87,11 @@ Pour un test sur Quest, une adresse HTTP du réseau local ne suffit pas. Servir 
 ## Périmètre
 
 Les scènes sont des interprétations miniatures des lieux. Les défis se déroulent en trois décisions guidées. Le prologue compose un portrait écrit à partir des trois prises. Aucun enregistrement de voix ou de vidéo. Les maquettes sont produites en code et peuvent être ajustées sans logiciel de modélisation externe. La validation des performances sur casque physique reste à faire.
+
+## Installation en plein écran
+
+Sur le site HTTPS, sélectionner « Installer l’application » dans le menu du navigateur ou « Sur l’écran d’accueil » dans le menu de partage sur iOS. Ouvrir ensuite Entre les lignes depuis son icône. Le manifeste demande le plein écran. Sur les appareils qui ne le prennent pas en charge, le système peut garder sa barre d’état.
+
+Après la première mise en cache, le livre et les liens directs vers les chapitres fonctionnent hors connexion. Le Livre d’or réutilise la dernière réponse valide si elle est disponible. Les salons et le vocal nécessitent une connexion.
+
+Pour tester la PWA en local, lancer `npm run build` puis `npm run preview` et ouvrir l’adresse localhost. Les fichiers d’installation sont générés dans `dist/`. Le fichier autonome à la racine reste indépendant.
