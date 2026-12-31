@@ -6,7 +6,7 @@ Portfolio en relief de Nicolas Choquet, développé avec Vue 3, TypeScript, Vite
 
 Le dernier chapitre présente chaque recommandation sur une double page distincte. La signature figure à gauche et le texte à droite. Les liens directs utilisent l’identifiant du message. Le site et le [relais Node.js pour alwaysdata](api/README.md) sont en lecture seule.
 
-Avec le secret GitHub Actions `VITE_GUESTBOOK_API_URL`, le livre charge les messages au démarrage. Relancer la compilation Pages pour générer les liens directs et les cartes de partage des nouvelles recommandations. Le navigateur conserve dans `localStorage` la dernière réponse valide du relais, y compris une liste vide. Si la requête échoue ou dépasse cinq secondes, le livre utilise cette copie. Sans cache valide, il indique que les recommandations sont indisponibles. L’URL du relais doit être configurée lors de la compilation.
+Avec le secret GitHub Actions `VITE_GUESTBOOK_API_URL`, le livre charge les messages au démarrage. Relancer la compilation Pages pour générer les liens directs et les cartes de partage des nouvelles recommandations. Le navigateur conserve dans `localStorage` une seule réponse du relais. Chaque réponse valide, même une liste vide, remplace la précédente, y compris après un changement d’URL. Si la requête échoue ou dépasse cinq secondes, le livre utilise cette copie. Sans cache valide, il indique que les recommandations sont indisponibles. L’URL du relais doit être configurée lors de la compilation.
 
 ## Ouvrir le livre
 

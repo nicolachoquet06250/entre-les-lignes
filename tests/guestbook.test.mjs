@@ -20,11 +20,14 @@ test('Une double page par recommandation, identifiée même quand deux signature
   assert.equal(pages.length,guestbookIndex+1)
 })
 
-test('Le livre essaie toujours le relais et conserve la dernière réponse valide par URL',async t=>{
+test('Le livre essaie toujours le relais et conserve une seule réponse valide même si l’URL change',async t=>{
   const api='https://example.org'
   const cache=new Map()
   const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
   const storage={
+    get length(){return cache.size},
+    key:i=>[...cache.keys()][i],
+    removeItem:key=>cache.delete(key),
     getItem:key=>cache.get(key)??null,
     setItem:(key,value)=>cache.set(key,value)
   }
@@ -38,6 +41,9 @@ test('Le livre essaie toujours le relais et conserve la dernière réponse valid
   t.mock.method(globalThis,'fetch',(url)=>reply(url))
   await assert.rejects(fetchGuestbook(api),/hors ligne/)
   const data={items:[{id:7,author:'Test',message:'Première version'}]}
+  cache.set('entre-les-lignes.guestbook.v1:'+api+'/recommendations',JSON.stringify(data))
+  await fetchGuestbook(api)
+  assert.deepEqual([...cache.keys()],['entre-les-lignes.guestbook.v1'])
   reply=url=>{
     assert.equal(url,api+'/recommendations')
     return Response.json(data)
@@ -54,7 +60,13 @@ test('Le livre essaie toujours le relais et conserve la dernière réponse valid
     await fetchGuestbook(api)
     assert.equal(pages.at(-1).story,'Première version')
   }
-  await assert.rejects(fetchGuestbook('https://other.example.org'))
+  const other='https://other.example.org'
+  reply=()=>Response.json({items:[{...data.items[0],message:'Dernière version'}]})
+  await fetchGuestbook(other)
+  assert.equal(cache.size,1)
+  reply=()=>Response.json({items:[{}]})
+  await fetchGuestbook(api)
+  assert.equal(pages.at(-1).story,'Dernière version')
   reply=()=>Response.json({items:[]})
   await fetchGuestbook(api)
   reply=()=>{throw new Error('hors ligne')}

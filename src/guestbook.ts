@@ -24,7 +24,7 @@ export function installGuestbook(data:{items:Recommendation[]}){
 // Validate the whole response before replacing the last working copy.
 export async function fetchGuestbook(api:string){
   const url=api+'/recommendations'
-  const key='entre-les-lignes.guestbook.v1:'+url
+  const key='entre-les-lignes.guestbook.v1'
   let data
   try{
     const response=await fetch(url,{signal:AbortSignal.timeout(5000),cache:'no-store'})
@@ -32,13 +32,18 @@ export async function fetchGuestbook(api:string){
     data=await response.json()
     installGuestbook(data)
   }catch(error){
-    const cached=localStorage.getItem(key)
+    const cached=localStorage.getItem(key)??localStorage.getItem(key+':'+url)
     if(!cached)throw error
-    installGuestbook(JSON.parse(cached))
-    return
+    data=JSON.parse(cached)
+    installGuestbook(data)
   }
   try{
     localStorage.setItem(key,JSON.stringify(data))
+    // Remove legacy per-URL copies only after the single cache entry is safe.
+    for(let i=localStorage.length-1;i>=0;i--){
+      const old=localStorage.key(i)
+      if(old?.startsWith(key+':'))localStorage.removeItem(old)
+    }
   }catch{
     // Private browsing or a full quota must not hide a successful response.
   }
