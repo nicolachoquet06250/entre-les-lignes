@@ -1,3 +1,5 @@
+import { glassDistance } from './xrControls'
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { violet } from './theme'
 import type { Scene } from '@babylonjs/core/scene'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
@@ -48,7 +50,7 @@ const glass:Paint=(c,w,h)=>{
 
 // Metres in local-floor space. Only the desk adjusts to the initial seated
 // or standing height. The room stays fixed when the reader leans or turns.
-export function readingRoom(scene:Scene,oak:StandardMaterial){
+export function readingRoom(scene:Scene,oak:StandardMaterial,parent:TransformNode){
   const room=new Model(scene,'Pavillon sur la baie')
   const top=new Model(scene,'Plateau en chêne')
   const base=new Model(scene,'Piétement et caisson')
@@ -58,7 +60,7 @@ export function readingRoom(scene:Scene,oak:StandardMaterial){
   const glazing=room.texture('Verre clair',1024,512,glass,false,true)
   for(let i=0;i<4;i++){
     const angle=i*PI/2,x=Math.sin(angle),z=Math.cos(angle)
-    room.plane([x*3,1.55,z*3],6,3.1,glazing,[0,angle,0])
+    room.plane([x*glassDistance,1.55,z*glassDistance],2*glassDistance,3.1,glazing,[0,angle,0])
     for(const offset of [-3,-1.5,1.5]){
       // Keep the entire central view clear in front of the book.
       room.box([x*3+z*offset,1.55,z*3-x*offset],[.055,3.1,.09],frame,[0,angle,0])
@@ -104,7 +106,10 @@ export function readingRoom(scene:Scene,oak:StandardMaterial){
     base.box([.755,y,-.46],[.441,.282,.036],violet)
     base.box([.755,y+.05,-.494],[.164,.018,.036],bronze)
   }
-  for(const m of [room,base,top])m.batch()
+  for(const m of [room,base,top]){
+    m.batch()
+    m.root.parent=parent
+  }
   return {
     show(visible:boolean,height:number,z:number){
       room.root.setEnabled(visible)

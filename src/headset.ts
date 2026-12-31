@@ -7,7 +7,7 @@ import { questBackButton, sticks } from './xrControls'
 import { connectPointers } from './xrPointers'
 import type { Scene } from '@babylonjs/core/scene'
 import { Model, button, V } from './model'
-import { pages, contentsIndex, chapters, rooms, roomLabel } from './chapters'
+import { chapters, rooms, roomLabel } from './chapters'
 import { picksFor, type State } from './session'
 import { paper, ink, wrap, sans, serif } from './art'
 
@@ -50,6 +50,9 @@ export class Headset {
       this.s.xrAvailable=true
     }catch{this.s.xrAvailable=false}
   }
+  headPosition(){
+    return this.xr?.baseExperience.camera.position
+  }
   controls(){
     const base=this.xr?.baseExperience
     const session=base?.sessionManager.session
@@ -67,7 +70,8 @@ export class Headset {
   refresh(){
     this.panel?.dispose()
     const s=this.s
-    if(!s.xr||s.busy)return
+    this.panel=undefined
+    if(!s.xr||s.busy||!s.inside)return
     const hud=this.panel=new Model(this.scene,'Commandes VR')
     const tile=(key:string,label:string,x:number,y:number,w=.31,h=.08)=>{
       const mat=hud.texture(key,640,160,(c,W,H)=>{
@@ -77,36 +81,28 @@ export class Headset {
       })
       button(hud.plane([x,y,.996],w,h,mat),key)
     }
-    if(!s.inside){
-      if(s.index>=0)tile('prev',s.index===0?'Couverture':'Précédent',-.34,.075)
-      tile('enter',s.index<0?'Ouvrir':s.index===contentsIndex?'Chapitre 1':pages[s.index].entries?'Lire':'Entrer',0,.075)
-      if(s.index<pages.length-1)tile('next','Suivant',.34,.075)
-      if(s.index!==contentsIndex)tile('contents','Sommaire',-.17,.175)
-      tile('quit','Sortir de VR',s.index===contentsIndex?0:.17,.175)
-    }else{
-      const ch=chapters[s.level], picks=picksFor(s)
-      const step=ch.steps[picks.length]
-      const mat=hud.texture('texte',1280,380,(c,w,h)=>{
-        c.fillStyle=paper;c.fillRect(0,0,w,h)
-        c.fillStyle=ink;c.font=serif(62);c.fillText(ch.mission,42,73,w-84)
-        c.font=sans(40);wrap(c,step?.prompt??ch.result,42,141,w-84,50)
-        if(s.hint){c.font=sans(33);c.fillStyle='#8c4026';wrap(c,s.hint,42,300,w-84,40)}
-      })
-      hud.plane([0,.045,1.016],1,.297,mat)
-      step?.choices.forEach((v,i)=>tile('answer-'+i,v,(i-1)*.34,-.16))
-      tile('return','Livre',-.39,-.264,.245)
-      tile('contents','Sommaire',-.13,-.264,.245)
-      tile('reset','Rejouer',.13,-.264,.245)
-      tile('quit','Sortir de VR',.39,-.264,.245)
-      if(ch.id==='norsys'||ch.parent){
-        const spacing=1.08/rooms.length
-        rooms.forEach((cl,i)=>tile('level-'+chapters.indexOf(cl),roomLabel(cl),(i-(rooms.length-1)/2)*spacing,.27,spacing-.01,.071))
-      }
+    const ch=chapters[s.level], picks=picksFor(s)
+    const step=ch.steps[picks.length]
+    const mat=hud.texture('texte',1280,380,(c,w,h)=>{
+      c.fillStyle=paper;c.fillRect(0,0,w,h)
+      c.fillStyle=ink;c.font=serif(62);c.fillText(ch.mission,42,73,w-84)
+      c.font=sans(40);wrap(c,step?.prompt??ch.result,42,141,w-84,50)
+      if(s.hint){c.font=sans(33);c.fillStyle='#8c4026';wrap(c,s.hint,42,300,w-84,40)}
+    })
+    hud.plane([0,.045,1.016],1,.297,mat)
+    step?.choices.forEach((v,i)=>tile('answer-'+i,v,(i-1)*.34,-.16))
+    tile('return','Livre',-.39,-.264,.245)
+    tile('contents','Sommaire',-.13,-.264,.245)
+    tile('reset','Rejouer',.13,-.264,.245)
+    tile('quit','Sortir de VR',.39,-.264,.245)
+    if(ch.id==='norsys'||ch.parent){
+      const spacing=1.08/rooms.length
+      rooms.forEach((cl,i)=>tile('level-'+chapters.indexOf(cl),roomLabel(cl),(i-(rooms.length-1)/2)*spacing,.27,spacing-.01,.071))
     }
     for(const mesh of hud.root.getChildMeshes())mesh.renderingGroupId=1
     // Tilt the panel towards the eyes around the tracking origin. Its
     // interactive meshes follow the same transform as the printed labels.
-    hud.root.rotation.x=s.inside?.35:.27
+    hud.root.rotation.x=.35
     hud.root.position.copyFrom(V(0,this.eye(),0))
   }
   eye(){

@@ -8,6 +8,10 @@ import type { WebXRSessionManager } from '@babylonjs/core/XR/webXRSessionManager
 
 export function pickAction(pick:import('@babylonjs/core/Collisions/pickingInfo.js').PickingInfo|null|undefined){
   const metadata=pick?.pickedMesh?.metadata
+  if(metadata?.controlAt){
+    const uv=pick?.getTextureCoordinates()
+    return uv?metadata.controlAt(uv.x,uv.y):undefined
+  }
   return metadata?.link?.(pick?.getTextureCoordinates()?.y)??metadata
 }
 
@@ -80,7 +84,9 @@ export function connectPointers(scene:Scene,manager:WebXRSessionManager,send:(ac
       if(!p){p=pointer(scene);pointers.set(source,p)}
       const pick=aim(frame,source)
       if(!pick){p.hide();continue}
-      p.show(ray,pick.hit?pick.distance:1.5,pick.hit)
+      const target=pickAction(pick)
+      if(target?.action)pick.pickedMesh?.metadata?.hover?.(target.action)
+      p.show(ray,pick.hit?pick.distance:1.5,!!target?.action)
     }
   })
   return ()=>{

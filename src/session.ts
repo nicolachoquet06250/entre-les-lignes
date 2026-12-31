@@ -1,3 +1,4 @@
+import { desktopState } from './desktop.ts'
 import { chapters, evaluate, pages } from './chapters.ts'
 
 export type History = Record<string,number[]>
@@ -24,7 +25,7 @@ export function initialState(){
   let saved: string|null=null
   try {saved=localStorage.getItem(saveKey)} catch {}
   return {
-    index:0, level:0, inside:false, busy:false, ready:false, xr:false, xrAvailable:false,
+    desktop:desktopState(),index:0, level:0, inside:false, busy:false, ready:false, xr:false, xrAvailable:false,
     muted:true, reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
     hover:'', hint:'', warning:'', fallback:false, progress:restoreProgress(saved),
     panel:'' as ''|'contents'|'help'|'resume'|'contact'

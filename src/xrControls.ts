@@ -70,3 +70,34 @@ export function questBackButton(){
     if(down)pending={until:now+320,inside:state.inside,index:state.index}
   }
 }
+
+// Half-width of the glazed reading room, in local-floor metres.
+export const glassDistance=3
+const limit=glassDistance-.25
+const withinGlass=(n:number)=>Math.max(-limit,Math.min(limit,n))
+
+export function readingWalk(){
+  let yaw=0,x=0,z=0,lastX=0,lastZ=0
+  return {
+    update(head:{x:number,z:number},input:{x:number,z:number,turn:number,heading:number}|undefined,dt:number){
+      // Integrate tracked motion before turning so the pivot is the headset.
+      const dx=head.x-lastX,dz=head.z-lastZ
+      lastX=head.x
+      lastZ=head.z
+      x+=dx*Math.cos(yaw)+dz*Math.sin(yaw)
+      z+=dz*Math.cos(yaw)-dx*Math.sin(yaw)
+      if(input){
+        yaw+=input.turn*dt*1.43
+        const heading=yaw+input.heading
+        const d=dt*1.9/Math.max(1,Math.hypot(input.x,input.z))
+        x+=d*(input.x*Math.cos(heading)+input.z*Math.sin(heading))
+        z+=d*(input.z*Math.cos(heading)-input.x*Math.sin(heading))
+      }
+      x=withinGlass(x)
+      z=withinGlass(z)
+      // Inverse transform for all room objects, leaving tracked poses intact.
+      const c=Math.cos(yaw),s=Math.sin(yaw)
+      return {yaw,offsetX:head.x-x*c+z*s,offsetZ:head.z-z*c-x*s}
+    }
+  }
+}

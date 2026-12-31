@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { questBackButton, sticks, walkRoom, controllerProfile } from '../src/xrControls.ts'
+import { readingWalk, glassDistance, questBackButton, sticks, walkRoom, controllerProfile } from '../src/xrControls.ts'
 import profiles from '@webxr-input-profiles/assets/dist/profiles/profilesList.json' with {type:'json'}
 
 function pad(handedness,axes){
@@ -84,4 +84,34 @@ test('Quest · double B ouvre uniquement le sommaire, même dans une scène ou s
     state.busy=false
     assert.equal(press(false,1600),undefined)
   }
+})
+
+function localHead({yaw,offsetX,offsetZ},head){
+  const x=head.x-offsetX,z=head.z-offsetZ
+  const c=Math.cos(yaw),s=Math.sin(yaw)
+  return [x*c+z*s,z*c-x*s].map(n=>Math.round(n*1e8)/1e8)
+}
+
+test('Bureau VR · les quatre angles bloquent le regard à 25 cm des vitres',()=>{
+  const head={x:0,z:0}
+  for(const x of [-1,1])for(const z of [-1,1]){
+    const room=readingWalk()
+    const pose=room.update(head,{x,z,turn:0,heading:0},20)
+    const edge=glassDistance-.25
+    assert.deepEqual(localHead(pose,head),[x*edge,z*edge])
+  }
+})
+
+test('Bureau VR · glissement, rotation autour du casque et marche physique sans manette',()=>{
+  const room=readingWalk()
+  const head={x:4,z:0}
+  const move=(x,z,turn,dt)=>localHead(room.update(head,{x,z,turn,heading:0},dt),head)
+  assert.deepEqual(localHead(room.update(head,undefined,0),head),[2.75,0])
+  assert.deepEqual(move(1,1,0,Math.SQRT2/1.9),[2.75,1])
+  assert.deepEqual(move(0,0,1,Math.PI/2/1.43),[2.75,1])
+  assert.deepEqual(move(0,1,0,10),[2.75,1])
+  head.z=-.5
+  assert.deepEqual(localHead(room.update(head,undefined,0),head),[2.25,1])
+  head.x=-10
+  assert.deepEqual(localHead(room.update(head,undefined,0),head),[2.25,2.75])
 })

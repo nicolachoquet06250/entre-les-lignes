@@ -33,24 +33,49 @@ function bookshelf(m:Model,x:number,z:number) {
   plant(m,[x+.242,1.4,z-.013],.33,cream)
 }
 
-function person(m:Model, x:number, z:number, outfit:string, teaching=false) {
-  const skin='#d99762', hair='#513227'
-  for(const s of [-1,1]){
-    m.cyl([x+s*.067,.32,z],.101,.37,'#24435d',.127)
-    m.orb([x+s*.071,.155,z-.03],[.124,.095,.21],white)
-    m.rod([x+s*.12,.69,z],[x+s*.196,teaching&&s===1?.92:.46,z-.04],.097,outfit)
-    m.orb([x+s*.196,teaching&&s===1?.964:.45,z-.047],[.092,.1,.097],skin)
+function person(m:Model,x:number,z:number,teaching=false){
+  const skin='#efb392',hair='#34282b',beard='#693d2d',jacket='#25283c',lapel='#3c415a'
+  // Short rings of polygons give the head, bun and clothing flat facets.
+  function band(y:number,depth:number,h:number,bottom:number,top:number,finish:string,ratio=1){
+    const piece=m.cyl([x,y,z+depth],bottom,h,finish,top,12)
+    piece.scaling.z=ratio
+    piece.convertToFlatShadedMesh()
   }
-  m.cyl([x,.592,z],.337,.307,outfit,.284)
-  m.cyl([x,.765,z],.12,.135,skin)
-  m.orb([x,.935,z],[.363,.381,.35],skin)
-  m.orb([x,1.04,z+.013],[.398,.238,.37],hair,[0,0,-.17])
-  m.orb([x-.139,.973,z+.009],[.117,.18,.264],hair)
   for(const s of [-1,1]){
-    m.orb([x+s*.071,.921,z-.155],[.03,.04,.027],hair)
-    m.ring([x+s*.079,.927,z-.174],.125,.012,dark,[PI/2,0,0])
+    m.cyl([x+s*.073,.326,z],.111,.37,jacket,.137,8)
+    m.box([x+s*.073,.152,z-.031],[.127,.092,.213],dark)
+    const wrist=teaching&&s===1?.92:.46
+    m.rod([x+s*.149,.686,z],[x+s*.23,wrist,z-.049],.123,jacket,.086)
+    m.orb([x+s*.23,wrist+(wrist>.7?.032:-.028),z-.05],[.095,.108,.098],skin)
   }
-  m.rod([x-.025,.928,z-.178],[x+.025,.928,z-.178],.01,dark)
+  band(.591,0,.323,.373,.395,jacket,.66)
+  m.box([x,.624,z-.124],[.117,.23,.015],'#284576')
+  for(const s of [-1,1]){
+    m.box([x+s*.067,.649,z-.135],[.05,.191,.02],lapel,[0,0,-s*.35])
+    m.box([x+s*.034,.717,z-.15],[.066,.042,.03],dark,[0,0,s*.14])
+  }
+  m.cyl([x,.769,z],.14,.11,skin)
+  // High forehead, swept-back hair and a tied topknot.
+  band(.979,0,.184,.375,.385,skin,.93)
+  band(1.096,0,.05,.385,.34,skin,.93)
+  band(1.008,.06,.22,.355,.381,hair,.81)
+  band(1.142,.005,.104,.391,.23,hair,.98)
+  band(1.208,.06,.046,.115,.11,dark)
+  band(1.251,.065,.069,.112,.171,hair)
+  band(1.303,.065,.035,.171,.09,hair)
+  // Tapered reddish-brown beard with a separate moustache.
+  band(.87,-.015,.104,.289,.38,beard,.99)
+  band(.793,-.033,.05,.17,.289,beard)
+  for(const s of [-1,1]){
+    m.orb([x+s*.19,.963,z],[.049,.087,.054],skin)
+    m.rod([x+s*.174,.968,z-.052],[x+s*.16,1.103,z-.073],.031,hair,.066)
+    m.rod([x+s*.17,.98,z-.056],[x+s*.135,.88,z-.115],.038,beard,.082)
+    m.orb([x+s*.074,.995,z-.165],[.029,.038,.023],dark)
+    m.rod([x+s*.042,1.033,z-.178],[x+s*.102,1.036,z-.15],.016,hair,.012)
+    m.rod([x,.925,z-.203],[x+s*.068,.906,z-.188],.032,'#512f25',.019)
+  }
+  m.cyl([x,.954,z-.177],.054,.058,skin,.024,6)
+  for(const s of [-1,1])m.rod([x,.883,z-.201],[x+s*.042,.891,z-.193],.009,hair)
   m.shade(x,.107,z,.6,.51)
 }
 
@@ -189,11 +214,11 @@ export function diorama(scene:Scene,index:number) {
     for(const x of [-.78,.04])monitor(m,x,.57,color)
     chair(m,-.37,-.24,color)
     server(m,1.08,.82)
-    person(m,.87,-.47,terracotta)
+    person(m,.87,-.47)
   } else if(isAgency || isClass) {
     if(isClass) {
       for(const x of [-.771,.618]){desk(m,x,.17,1.026);chair(m,x,-.423,terracotta)}
-      person(m,.931,.846,'#317698',true)
+      person(m,.931,.846,true)
     } else {
       m.box([-.08,.541,.041],[1.041,.079,1.574],oak)
       m.box([-.08,.317,.041],[.438,.427,.853],cream)
@@ -202,7 +227,7 @@ export function diorama(scene:Scene,index:number) {
       m.box([-.18,.607,-.071],[.31,.04,.22],dark)
       m.box([-.18,.716,.03],[.313,.205,.026],dark,[.16,0,0])
       plant(m,[1.227,.118,.886],.993,cream)
-      person(m,-1.217,-.733,terracotta)
+      person(m,-1.217,-.733)
     }
   } else {
     desk(m,-.289,.744,1.712)
@@ -216,13 +241,13 @@ export function diorama(scene:Scene,index:number) {
       m.cyl([-.948,.729,.688],.026,.255,dark)
       m.orb([-.948,.898,.688],[.126,.21,.128],dark)
       m.ring([-.948,.889,.688],.13,.013,oak)
-      person(m,.823,-.336,'#31758e')
+      person(m,.823,-.336)
     }
     if(id==='azuriel'){
       m.box([-.982,.66,.65],[.27,.155,.238],dark)
       m.rod([-1.146,.773,.59],[-.826,.773,.59],.089,terracotta)
       for(const x of [-1.144,-.831])m.cyl([x,.754,.593],.128,.093,terracotta)
-      person(m,.762,-.441,color)
+      person(m,.762,-.441)
     }
     if(id==='ice'||id==='daftlink'){
       desk(m,-.133,-.883,1.956)
@@ -233,7 +258,7 @@ export function diorama(scene:Scene,index:number) {
       }
     }
     if(id==='doctissimo'||id==='santiane'){
-      person(m,-1.007,-.606,color)
+      person(m,-1.007,-.606)
       for(let i=0;i<3;i++){
         const x=.656+i*.108, y=.133+i*.03
         m.box([x,y,-.661],[.514,.026,.691],white)

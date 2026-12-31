@@ -109,7 +109,7 @@ function coastline(c: CanvasRenderingContext2D, y: number, color: string) {
 // The text-free icon from https://nicovers06.fr/assets/logos/app-512.png
 // has a #181818 background. Use its contrast as ink coverage, including
 // the antialiased edges and the cutouts inside the headset.
-const logo = document.createElement('canvas')
+export const logo = document.createElement('canvas')
 export async function prepareCoverLogo() {
   const icon = new Image()
   icon.src = logoUrl

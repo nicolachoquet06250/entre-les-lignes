@@ -1,7 +1,10 @@
+import { desktopControls, desktopHit, paintDesktop, width, height } from './desktop'
+import type { State } from './session'
+import type { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import { violet } from './theme'
 import type { Scene } from '@babylonjs/core/scene'
 import { Model, PI, type Vec } from './model'
-import { oak, random } from './art'
+import { oak, random, logo } from './art'
 
 const stem='#563643', cream='#fff3d4', copper='#c28745'
 
@@ -60,13 +63,55 @@ function laptop(desk:Model){
       c.fillText(line,88,102+i*43)
     }
   })
-  pc.plane([0,screen[1]+.04*Math.sin(tilt),screen[2]-.04*Math.cos(tilt)],2.8,1.64,editor,[tilt,0,0])
+  const display=pc.plane([0,screen[1]+.04*Math.sin(tilt),screen[2]-.04*Math.cos(tilt)],2.8,1.64,editor,[tilt,0,0])
   pc.batch()
   pc.root.parent=desk.root
   pc.root.scaling.setAll(2)
   pc.root.position.set(-7.6,0,.38)
   pc.root.rotation.y=-.16
-  desk.shade(-7.5,.014,.38,7.6,5.25,true)
+  const shadow=desk.shade(-7.5,.014,.38,7.6,5.25,true)
+  const hover=new Set<string>()
+  let controls:ReturnType<typeof desktopControls>=[]
+  let last=''
+  let texture:DynamicTexture|undefined
+  display.metadata={
+    action:'desktop',
+    controlAt:(u:number,v:number)=>desktopHit(controls,u,v),
+    hover:(action:string)=>hover.add(action)
+  }
+  return (s:State)=>{
+    const active=s.xr&&!s.inside
+    display.isPickable=active&&!s.busy
+    if(!active){
+      if(last){
+        display.material=editor
+        pc.root.position.set(-7.6,0,.38)
+        pc.root.rotation.y=-.16
+        shadow.position.set(-7.5,.014,.38)
+        last=''
+        hover.clear()
+      }
+      return
+    }
+    const d=s.desktop,now=Date.now()
+    const key=[s.index,s.muted,s.busy,d.status,d.small,d.menu,Math.floor(now/60000),...hover].join('/')
+    if(last!==key){
+      if(!last){
+        pc.root.position.set(-7.94,0,.03)
+        pc.root.rotation.y=-.53
+        shadow.position.set(-7.84,.014,.03)
+        const app=desk.texture('Lecteur VR',width,height,()=>{})
+        display.material=app
+        texture=app.diffuseTexture as DynamicTexture
+      }
+      controls=desktopControls(s.index,s.muted,d)
+      if(!texture)return
+      paintDesktop(texture.getContext() as CanvasRenderingContext2D,s.index,s.muted,d,hover,s.busy,logo,new Date(now))
+      texture.update()
+      last=key
+    }
+    hover.clear()
+  }
 }
 
 export function apartment(scene:Scene){
@@ -103,7 +148,7 @@ export function apartment(scene:Scene){
   m.ring([x,.712,z],1.036,.025,copper)
   m.ring([x,.644,z],1.011,.016,copper)
   // Laptop, potted plant and stacked clothbound books.
-  laptop(m)
+  const updateLaptop=laptop(m)
   plant(m,[6.22,0,2.77],2.31,'#e2a56d')
   for(let i=0;i<3;i++){
     const angle=(i-1)*.14
@@ -126,5 +171,5 @@ export function apartment(scene:Scene){
     m.orb([-5.8+rng(),.019,-3.32-rng()*.68],[.26,.035,.094],i%2?'#898139':'#c09037',[0,a,0])
   }
   m.batch()
-  return {desk:m,flat,board}
+  return {desk:m,flat,board,updateLaptop}
 }

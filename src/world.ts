@@ -17,7 +17,8 @@ import { Book } from './book'
 import { readingRoom, deskHeight } from './readingRoom'
 import { apartment } from './apartment'
 import { diorama } from './diorama'
-import { walkRoom } from './xrControls'
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
+import { readingWalk, walkRoom } from './xrControls'
 import { pickAction } from './xrPointers'
 import { Headset } from './headset'
 import { pages, levelAt, contentsIndex } from './chapters'
@@ -51,7 +52,10 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   shadows.bias=.00038
   shadows.normalBias=.013
   shadows.setDarkness(.27)
-  const {desk,flat,board}=apartment(scene),book=new Book(scene)
+  const {desk,flat,board,updateLaptop}=apartment(scene),book=new Book(scene)
+  const office=new TransformNode('Espace de lecture',scene)
+  desk.root.parent=book.model.root.parent=office
+  let reader=readingWalk()
   let studio:ReturnType<typeof readingRoom>|undefined
   const sky=createSky(scene)
   const contact=desk.shade(2.26,.488,-.053,4.67,4.59,true)
@@ -68,7 +72,14 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   const wake=()=>{redraw=10}
   let tween: {start:number;duration:number;apply:(f:number)=>void;done:()=>void}|undefined
   let drag: {x:number;y:number;action:string;start:number;id:number;mode:'tap'|'turn'|'rotate'|'look';yaw:number;pitch:number}|undefined
-  const headset=new Headset(scene,s,send,()=>{preparing=false;resize();recenter()})
+  const headset=new Headset(scene,s,send,()=>{
+    preparing=false
+    reader=readingWalk()
+    office.position.setAll(0)
+    office.rotation.setAll(0)
+    resize()
+    recenter()
+  })
 
   function resize(){
     wake()
@@ -198,12 +209,16 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     const reading=inside<.945
     flat.root.setEnabled(!s.xr&&reading)
     desk.root.setEnabled(reading)
-    if(s.xr&&reading&&!studio)studio=readingRoom(scene,board)
+    updateLaptop(s)
+    if(s.xr&&reading&&!studio)studio=readingRoom(scene,board,office)
     const height=deskHeight(headset.eye()),deskZ=.702
     studio?.show(s.xr&&reading,height,deskZ)
     book.model.root.setEnabled(reading)
     const readingAngle=compact?.872:.78
-    sky.frame(s.xr||preparing?0:1-inside,readingAngle,compact,s.xr?vrYaw:0,s.reduced?0:ambientTime)
+    // Take the short arc even after several full turns in either space.
+    const delta=vrYaw+office.rotation.y
+    const heading=-office.rotation.y+inside*Math.atan2(Math.sin(delta),Math.cos(delta))
+    sky.frame(s.xr||preparing?0:1-inside,readingAngle,compact,s.xr?heading:0,s.reduced?0:ambientTime)
     if(s.xr){
       const scale=.123
       const origin=V(-focus*scale,height,deskZ)
@@ -219,8 +234,9 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
       // poses, the HUD and the ray casts stay in the same tracking space.
       const x=initial.x-position.x,z=3.55+initial.z-position.z
       const c=Math.cos(vrYaw),sn=Math.sin(vrYaw)
-      Vector3.LerpToRef(anchor.scale(scale).add(origin),V(x*c-z*sn,-.212,z*c+x*sn),inside,root.position)
-      root.rotation.y=-vrYaw
+      const onBook=Vector3.TransformCoordinates(anchor.scale(scale).add(origin),office.computeWorldMatrix())
+      Vector3.LerpToRef(onBook,V(x*c-z*sn,-.212,z*c+x*sn),inside,root.position)
+      root.rotation.y=-heading
       return
     }
     if(preparing)return
@@ -243,6 +259,15 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     camera.setTarget(Vector3.Lerp(origin,position.add(look.scale(4)),inside))
   }
   function walk(dt:number) {
+    if(s.xr&&!s.inside){
+      // Enforce the glass boundary even while flipping or without controllers.
+      const head=headset.headPosition()??Vector3.ZeroReadOnly
+      const input=s.panel||s.busy?undefined:headset.controls()
+      const pose=reader.update(head,input,dt)
+      office.position.set(pose.offsetX,0,pose.offsetZ)
+      office.rotation.y=-pose.yaw
+      return
+    }
     if(!s.inside||s.panel||s.busy)return
     if(s.xr){
       const input=headset.controls()

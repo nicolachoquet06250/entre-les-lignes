@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { desktopAction } from './desktop'
 import { bookmarkColor } from './theme'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, ExternalLink, FileText, Glasses, List, Maximize, RotateCcw, Volume2, VolumeX, X } from 'lucide-vue-next'
@@ -64,6 +65,7 @@ function go(to:number,enterLevel?:number){
 }
 function send(action:string){
   if(state.busy)return
+  if(state.xr&&desktopAction(state.desktop,action))return
   if(action==='projector'&&state.level===5) {
     if(!choices.value.length) {
       take(state,1)
@@ -79,6 +81,7 @@ function send(action:string){
     else if(action.startsWith('passion-')){state.hint=portrait[0][Number(action.slice(-1))];world?.refresh()}
     return
   }
+  if(action==='sound')return toggleSound()
   if(action==='contents')return go(contentsIndex)
   if(action==='prev'||action==='next'||action==='open')go(state.index+(action==='prev'?-1:1))
   else if(action.startsWith('page-'))go(Number(action.slice(5)))
@@ -295,7 +298,7 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
         <p>Dans l’atelier, pointe le télescope, le micro ou la bibliothèque pour ta première prise. À l’agence, tu peux aussi déplacer le moniteur directement sur la maquette.</p>
         <p>Échap te ramène au livre. La touche R relance le défi. M ouvre le sommaire. Les choix validés sont enregistrés sur cet appareil lorsque le navigateur l’autorise.</p>
         <h2>Réalité virtuelle</h2>
-        <p v-if="state.xrAvailable">Utilise le bouton lunettes. Vise les pages et les commandes avec ta manette, puis presse la gâchette pour valider. Dans une pièce, utilise le stick gauche pour marcher et le droit pour tourner. Sur Quest, le bouton B de la manette droite ramène au livre ou, en lecture, à la page précédente. Deux appuis rapides sur B ouvrent le sommaire.</p>
+        <p v-if="state.xrAvailable">Utilise le bouton lunettes. Dans le bureau, les commandes sont sur l’écran du portable. Vise les pages ou un bouton avec ta manette, puis presse la gâchette pour valider. Dans le bureau vitré et les maquettes, utilise le stick gauche pour marcher et le droit pour tourner. Sur Quest, le bouton B de la manette droite ramène au livre ou, en lecture, à la page précédente. Deux appuis rapides sur B ouvrent le sommaire.</p>
         <p v-else>Le mode VR nécessite un navigateur WebXR compatible et un site servi en HTTPS, ou localhost. Une fois la session disponible, le bouton lunettes apparaît dans la barre du haut.</p>
         <label><input type="checkbox" v-model="state.reduced"/> Réduire les animations</label>
         <label><input type="checkbox" :checked="!state.muted" @change="toggleSound()"/> Bruitages et ambiance marine</label>
