@@ -13,6 +13,7 @@ import { chapters, rooms, roomLabel, pages, contentsIndex, guestbookIndex, proje
 import { initialState, pageOf, picksFor, take } from './session'
 import { logos, prepareLogos } from './logos'
 import { fetchGuestbook } from './guestbook'
+import { countVisit } from './visits'
 import { prepareCoverLogo } from './art'
 import { createWorld } from './world'
 import { Sounds } from './sound'
@@ -251,6 +252,7 @@ watch(()=>state.panel,(val)=>{
 watch(()=>state.inside,()=>{release();miniPanel.value=false})
 
 onMounted(async()=>{
+  void countVisit(guestApi)
   window.addEventListener('pagehide',disconnect)
   window.addEventListener('keydown',handleKey)
   window.addEventListener('popstate',restorePage)

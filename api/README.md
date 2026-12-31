@@ -1,6 +1,6 @@
-# Livre d’or et salons sur alwaysdata
+# Livre d’or, salons et compteur de visites sur alwaysdata
 
-Ce service Node.js 24 utilise `ws` pour les salons temporaires. Il lit les recommandations déjà publiées sur le site de Nicolas. La modération reste sur ce site. Le relais ne se connecte pas à MySQL et ne propose aucune écriture dans le Livre d’or.
+Ce service Node.js 24 utilise `ws` pour les salons temporaires. Il lit les recommandations déjà publiées sur le site de Nicolas. La modération reste sur ce site. Le relais ne se connecte pas à MySQL et ne propose aucune écriture dans le Livre d’or. Sa seule écriture est le compteur de visites décrit ci-dessous.
 
 ## Déploiement GitHub Actions
 
@@ -23,6 +23,12 @@ Après les tests, le workflow prépare la dépendance `ws` sur le runner GitHub,
 La variable serveur facultative `RECOMMENDATIONS_URL` remplace la source par défaut `https://nicolaschoquet.fr/api/recommendations/all`. Cette source renvoie toutes les lignes. Elle doit donc contenir uniquement des messages validés. Son exposition publique des adresses e-mail et des identités anonymes demande une correction dans le dépôt d’origine.
 
 Exécuter `npm ci` à la racine pour installer les dépendances des deux applications. Pour tester en local, lancer `npm test` puis `npm start` depuis ce dossier. Dans un second terminal à la racine, lancer `VITE_GUESTBOOK_API_URL=http://127.0.0.1:8787 npm run dev`.
+
+## Compteur de visites
+
+Le site envoie `POST /visits` une fois par session de navigation. Le relais incrémente un total par jour (fuseau Europe/Paris) dans `visits.json`, à côté de `server.mjs` (chemin remplaçable par la variable serveur `VISITS_FILE`). Aucune donnée personnelle n'est stockée : ni adresse IP, ni user-agent, ni cookie, seulement des totaux par jour. Un `POST` sans en-tête `Origin` ni `Referer` est refusé, ce qui écarte les appels directs sans en-tête.
+
+`GET /visits` renvoie sans incrémenter `{total, today, timezone, days: [{date, visits}]}` en JSON public (CORS `*`), par exemple pour un dashboard. Le déploiement copie les fichiers du relais sans nettoyer le dossier : `visits.json` survit donc aux redéploiements. Un fichier absent ou corrompu repart de zéro sans planter le serveur. Le compteur démarre à zéro à sa mise en service, les visites antérieures ne sont pas récupérables.
 
 ## Salons temporaires
 
