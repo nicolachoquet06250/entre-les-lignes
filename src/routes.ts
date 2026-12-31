@@ -25,7 +25,7 @@ export function metadata(index:number,site:URL){
   const name='Entre les lignes'
   const title=(index===0?'':(page?.title??'Couverture')+' — ')+name+' — Nicolas Choquet'
   const description=index===contentsIndex
-    ? 'Retrouve les alternances de Nicolas Choquet, ses missions chez Norsys et ses expériences d’entrepreneur et d’enseignant.'
+    ? 'Retrouve les alternances de Nicolas Choquet, ses missions chez Norsys, ses expériences d’entrepreneur et d’enseignant ainsi que ses projets personnels.'
     : page?.story??'Feuilletez le CV en relief de Nicolas Choquet, développeur full stack à Sophia-Antipolis. Explorez ses missions sur écran ou en réalité virtuelle.'
   const url=new URL(pagePath(index),site).href
   const image=new URL('partage.png',site).href

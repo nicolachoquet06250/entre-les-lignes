@@ -1,10 +1,13 @@
+import { artwork } from './projectArt'
+import { slides, pictures } from './sophGallery'
 import { violet, bookmarkColor } from './theme'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import type { Scene } from '@babylonjs/core/scene'
 import logoUrl from './nicovers06.png'
-import { contentsRows, chapterRow, chapters, type Spread } from './chapters'
+import type { Project } from './projects'
+import { firstProject, projectRows, contentsRows, chapterRow, chapters, type Spread } from './chapters'
 import { drawLogos } from './logos'
 
 export type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number) => void
@@ -198,7 +201,7 @@ function opening(c:CanvasRenderingContext2D,page:Spread,index:number,left:boolea
     c.fillText(entry.title,302,y+2,500)
     c.font=sans(30)
     c.fillStyle=page.color
-    c.fillText(entry.date,304,y+52)
+    c.fillText(entry.date,304,y+52,491)
     c.fillStyle=gold
     c.fillText('p. '+((index+i+1)*2+1),837,y+8)
   })
@@ -236,6 +239,214 @@ function contents(c:CanvasRenderingContext2D,left:boolean){
   }
 }
 
+function projectDirectory(c:CanvasRenderingContext2D,left:boolean,page:Spread){
+  const accent=bookmarkColor(4)
+  c.fillStyle=accent
+  c.font=sans(32)
+  c.fillText(left?'C H A P I T R E    04':'S O M M A I R E    '+(page.directory!+1)+'   /   3',104,127)
+  c.fillStyle=ink
+  c.font=serif(105,true)
+  c.fillText(left?page.title:page.date,98,244,815)
+  for(const {project,index,y} of projectRows(left,page.directory!)){
+    stroke(c,[[106,y-70],[914,y-70]],'#c3995b',2)
+    c.fillStyle=accent
+    c.font=sans(36)
+    c.fillText(String(index-firstProject+1).padStart(2,'0'),108,y+6)
+    c.fillStyle=ink
+    c.font=serif(63)
+    c.fillText(project.title,196,y+6,599)
+    c.font=sans(30)
+    c.fillStyle=accent
+    c.fillText(project.date,198,y+58,598)
+    c.fillStyle=gold
+    c.fillText('p. '+(index*2+1),828,y+6)
+  }
+}
+
+export function drawGallery(c:CanvasRenderingContext2D,i:number){
+  c.save()
+  c.fillStyle=ink
+  c.fillRect(68,70,888,1106)
+  c.textAlign='center'
+  c.fillStyle='#ffdc96'
+  c.font=sans(39)
+  c.fillText(slides[i].title,512,137,834)
+  c.drawImage(pictures[i],90,182,844,844*889/1280)
+  c.font=sans(37)
+  c.fillText((i+1)+'   /   '+slides.length,512,868)
+  for(const x of [180,844]){
+    const d=x===180?-1:1
+    c.beginPath()
+    c.arc(x,850,52,0,Math.PI*2)
+    c.fill()
+    stroke(c,[[x-d*10,828],[x+d*11,850],[x-d*10,872]],ink,8)
+  }
+  c.fillStyle=paper
+  c.textAlign='left'
+  c.font='400 41px Inter, Arial'
+  wrap(c,slides[i].text,122,989,790,55)
+  c.restore()
+}
+
+function projectSheet(c:CanvasRenderingContext2D,project:Project,index:number,left:boolean){
+  const foil='#ffdc96'
+  const accent=bookmarkColor(4)
+  if(left){
+    c.fillStyle=accent
+    c.font=sans(32)
+    c.fillText('P R O J E T S    /    '+String(index-firstProject+1).padStart(2,'0'),108,152)
+    stroke(c,[[450,141],[897,141]],gold,3)
+    c.fillStyle=ink
+    c.font=serif(project.title.length>20?78:95)
+    wrap(c,project.title,100,346,816,111)
+    c.font=serif(59,true)
+    c.fillText(project.date,106,568,815)
+    c.fillStyle=accent
+    c.font=sans(40)
+    c.fillText(project.role,108,680,808)
+    c.fillStyle=ink
+    c.font='400 40px Inter, Arial'
+    wrap(c,project.story,108,805,805,59)
+    return
+  }
+  c.save()
+  c.fillStyle=ink
+  c.fillRect(0,0,1024,1280)
+  c.strokeStyle=foil
+  c.lineWidth=2
+  c.strokeRect(64,62,896,1120)
+  if(project.id==='soph-ia'){
+    drawGallery(c,0)
+    c.restore()
+    return
+  }
+  const image=artwork.get(project.id)
+  if(image){
+    const scale=Math.min(842/image.naturalWidth,550/image.naturalHeight)
+    const w=scale*image.naturalWidth,h=scale*image.naturalHeight
+    c.drawImage(image,512-w/2,375-h/2,w,h)
+  }else{
+    drawProjectIcon(c,project,foil,accent)
+  }
+  c.textAlign='left'
+  c.fillStyle=paper
+  c.font='400 40px Inter, Arial'
+  wrap(c,project.detail,130,763,764,57)
+  ornament(c,512,1116,26,foil)
+  c.restore()
+}
+
+function drawProjectIcon(c:CanvasRenderingContext2D,project:Project,foil:string,accent:string){
+  const rect=(x:number,y:number,w:number,h:number,color=foil,r=12)=>{
+    c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
+  }
+  const tint=project.id.startsWith('vue')?'#81d6ba':project.id==='orange-vr'?'#ff9651':'#a9b8ff'
+  rect(184,200,656,414,'#414984',24)
+  for(let i=0;i<3;i++)rect(216+i*36,226,20,20,[foil,paper,tint][i])
+  rect(201,268,622,327,ink)
+  switch(project.kind){
+    case 'candle':
+      for(const [x,y] of [[342,454],[512,380],[682,421]]){
+        rect(x-69,y,138,567-y,paper,14)
+        rect(x-69,y+26,138,39,foil,1)
+        rect(x-3,y-24,6,24,paper)
+        c.fillStyle='#ffae57'
+        c.beginPath()
+        c.moveTo(x,y-94)
+        c.bezierCurveTo(x+65,y-4,x-65,y+3,x,y-94)
+        c.fill()
+      }
+      break
+    case 'mountain':
+      rect(632,300,88,88,foil,44)
+      for(const [x,y,color] of [[398,312,tint],[611,368,'#766bc1']] as const){
+        c.fillStyle=color
+        c.beginPath();c.moveTo(x-181,548);c.lineTo(x,y);c.lineTo(x+181,548);c.fill()
+        c.fillStyle=paper
+        c.beginPath();c.moveTo(x-54,y+(548-y)*.3);c.lineTo(x,y);c.lineTo(x+54,y+(548-y)*.3);c.fill()
+      }
+      break
+    case 'chess':
+      for(let i=0;i<8;i++)for(let j=0;j<8;j++)rect(368+i*36,288+j*36,36,36,(i+j)%2?tint:paper,0)
+      for(const [x,y] of [[458,450],[494,414],[530,414],[566,450]])rect(x-14,y-14,28,28,ink,14)
+      break
+    case 'city':
+    case 'stats':
+      for(const [i,h] of [74,146,110,210,257].entries()){
+        const x=268+101*i
+        rect(x,554-h,82,h,i%2?tint:foil,5)
+        if(project.kind==='city')for(let dy=19;dy<h-14;dy+=36){
+          rect(x+15,554-h+dy,17,18,ink,2)
+          rect(x+48,554-h+dy,17,18,ink,2)
+        }
+      }
+      break
+    case 'shirt':
+      c.fillStyle=tint
+      c.beginPath()
+      for(const [x,y] of [[459,315],[512,354],[565,315],[639,327],[708,411],[642,454],[610,422],[610,557],[414,557],[414,422],[382,454],[316,411],[385,327]])c.lineTo(x,y)
+      c.fill()
+      c.font=sans(40);c.fillStyle=ink;c.textAlign='center';c.fillText('OKLM',512,458)
+      break
+    case 'code':
+      c.font='600 64px monospace';c.textAlign='center';c.fillStyle=foil
+      c.fillText(({gognito:'AWS Cognito','go-build':'go build',usensia:'Usensia',ts2vrcs:'TS → C# / U#'} as Record<string,string>)[project.id]??project.title,512,459,542)
+      break
+    case 'network':
+      for(const [x,y] of [[316,356],[316,507],[708,356],[708,507]]){
+        stroke(c,[[512,431],[x,y]],tint,11)
+        rect(x-44,y-44,88,88,tint,44)
+      }
+      rect(446,365,132,132,foil,66)
+      break
+    case 'blocks':
+      for(let j=0;j<3;j++)for(let i=0;i<5;i++){
+        if(j===0&&i!==2||j===1&&i===0)continue
+        rect(269+i*99,298+j*92,93,85,[foil,tint,'#8473c6'][j],3)
+        rect(269+i*99,298+j*92,93,15,paper,3)
+      }
+      break
+    case 'circuit':
+      for(let i=0;i<4;i++){
+        const x=i===0?271:312,y=313+i*60
+        rect(x,y,229-i*14,55,i%2?tint:foil)
+        rect(x+23,y+17,114-i*14,15,ink)
+      }
+      stroke(c,[[518,341],[684,341],[684,430]],paper,7)
+      rect(612,404,146,129,tint)
+      rect(649,435,71,63,ink)
+      rect(670,454,28,28,foil)
+      break
+    case 'calendar':
+      for(let i=0;i<21;i++)rect(258+i%7*74,330+Math.floor(i/7)*72,62,59,[3,8,11,16].includes(i)?foil:tint)
+      break
+    case 'vr':
+      rect(300,337,424,187,tint,72)
+      rect(327,361,370,139,ink,55)
+      for(const x of [371,563])rect(x,384,90,90,foil,45)
+      rect(473,471,78,87,ink,39)
+      break
+    case 'slides':
+      c.fillStyle=foil;c.font=serif(96,true);c.textAlign='center'
+      c.fillText('Alpine.js',512,440)
+      for(let i=0;i<5;i++)rect(417+i*42,505,21,21,i===2?foil:tint)
+      break
+    case 'editor':
+      for(let i=0;i<4;i++)rect(248,313+i*63,133,51,i===1?foil:tint)
+      rect(408,312,365,240,paper)
+      rect(432,342,318,64,tint)
+      rect(432,425,131,99,accent)
+      for(let i=0;i<3;i++)rect(583,433+i*33,163-i*30,14,ink)
+      break
+    case 'desktop':
+      rect(263,303,350,189,tint)
+      rect(405,355,319,165,paper)
+      rect(405,355,319,34,foil)
+      for(let i=0;i<3;i++)rect(434,411+i*31,229-i*40,13,accent)
+      for(let i=0;i<7;i++)rect(335+i*54,541,40,40,i%2?tint:foil)
+  }
+}
+
 export function leaf(chapter: Spread, index: number, left: boolean,preview=false): Paint {
   return (c,w,h) => {
     const rng = random(823)
@@ -261,9 +472,25 @@ export function leaf(chapter: Spread, index: number, left: boolean,preview=false
     const no = String(chapter.section).padStart(2,'0')
     const scene=chapters[chapter.level]
     if(chapter.id==='contents')contents(c,left)
+    else if(chapter.directory!==undefined)projectDirectory(c,left,chapter)
+    else if(chapter.project)projectSheet(c,chapter.project,index,left)
     else if(chapter.entries){
       opening(c,chapter,index,left)
       if(left)return
+    }
+    else if(left && chapter.id==='azuriel'){
+      c.fillText('C H A P I T R E    '+no+'    /    A L T E R N A N C E S',108,127)
+      c.fillStyle=ink
+      c.font=serif(97)
+      c.fillText(chapter.title,drawLogos(c,chapter.id,104,235,100),265,610)
+      c.font=sans(34)
+      c.fillText(chapter.date+' · '+chapter.role,108,352,800)
+      stroke(c,[[108,402],[913,402]],gold,3)
+      c.font='400 37px Inter, Arial'
+      let y=470
+      for(const text of [chapter.story,...scene.projects??[]]){
+        y=wrap(c,text,108,y,812,48)+24
+      }
     }
     else if(left && chapter.id==='ia'){
       c.fillText('C H A P I T R E    '+no+'    /    N O R S Y S',110,126)
@@ -349,7 +576,7 @@ export function leaf(chapter: Spread, index: number, left: boolean,preview=false
     }
     c.textAlign='center'
     c.font=serif(33)
-    c.fillStyle=gold
+    c.fillStyle=chapter.project&&!left?'#ffdc96':gold
     c.fillText('—   '+(index*2+(left?1:2))+'   —',w/2,h-48)
   }
 }

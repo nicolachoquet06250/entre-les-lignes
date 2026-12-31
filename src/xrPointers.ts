@@ -12,7 +12,11 @@ export function pickAction(pick:import('@babylonjs/core/Collisions/pickingInfo.j
     const uv=pick?.getTextureCoordinates()
     return uv?metadata.controlAt(uv.x,uv.y):undefined
   }
-  return metadata?.link?.(pick?.getTextureCoordinates()?.y)??metadata
+  if(metadata?.link){
+    const uv=pick?.getTextureCoordinates()
+    if(uv)return metadata.link(uv.y,uv.x)??metadata
+  }
+  return metadata
 }
 
 function pointer(scene:Scene){

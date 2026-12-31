@@ -8,8 +8,10 @@ import '@babylonjs/core/Animations/animatable'
 import type { Scene } from '@babylonjs/core/scene'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { Model, PI, button, clamp } from './model'
-import { cover, leaf } from './art'
-import { chapterRow, contentsIndex, contentsLink, pages } from './chapters'
+import { galleryHit } from './sophGallery'
+import type { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
+import { cover, leaf, drawGallery } from './art'
+import { chapterRow, projectLink, contentsIndex, contentsLink, pages } from './chapters'
 
 export const width=4.16, depth=5.28, height=.28
 const n=56
@@ -94,7 +96,7 @@ export class Book {
     for(let i=0;i<pages.length;i++){
       const page=pages[i]
       if(i!==0&&!page.entries)continue
-      const z=2.05-page.section*1.32
+      const z=2.05-page.section*1.025
       const tabColor=bookmarkColor(page.section)
       const tab=button(body.box([4.36,.205,z],[.43,.045,.477],tabColor),'page-'+i)
       tab.metadata.label=pages[i].short
@@ -130,6 +132,12 @@ export class Book {
     }
     return this.textures.get(key)!
   }
+  displaySlide(i:number){
+    if(pages[this.index]?.id!=='soph-ia'||this.next!==this.index)return
+    const texture=this.textures.get(this.index+':false')?.diffuseTexture as DynamicTexture
+    drawGallery(texture.getContext() as CanvasRenderingContext2D,i)
+    texture.update()
+  }
   show(i:number) {
     this.index=this.next=i
     this.progress=0
@@ -139,9 +147,9 @@ export class Book {
     this.right.material=this.print(i,false)
     this.right.mesh.name=i<0?'open':'next'
     this.right.mesh.metadata.action=this.right.mesh.name
-    const entries=pages[i]?.entries
-    this.left.mesh.metadata.link=i===contentsIndex?(v:number)=>contentsLink(true,v):undefined
-    this.right.mesh.metadata.link=i===contentsIndex?(v:number)=>contentsLink(false,v):entries ? (v:number)=>{
+    const entries=pages[i]?.entries,directory=pages[i]?.directory
+    this.left.mesh.metadata.link=directory!==undefined?(v:number)=>projectLink(true,v,directory):i===contentsIndex?(v:number)=>contentsLink(true,v):undefined
+    this.right.mesh.metadata.link=pages[i]?.id==='soph-ia'?galleryHit:directory!==undefined?(v:number)=>projectLink(false,v,directory):i===contentsIndex?(v:number)=>contentsLink(false,v):entries ? (v:number)=>{
       const row=entries.findIndex((_,n)=>Math.abs(chapterRow(n,entries.length)-(1-v)*1280)<(entries.length===5?75:80))
       if(row>=0)return {action:'page-'+(i+row+1),label:entries[row].title}
     } : undefined

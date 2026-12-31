@@ -1,3 +1,4 @@
+import { projectSites } from './projectSites.ts'
 import { bookmarkColor, violet } from './theme.ts'
 import { pages, contentsIndex } from './chapters.ts'
 
@@ -35,16 +36,18 @@ function windowControls(index:number){
     {action:'minimize',label:'Réduire',x:900,y:0,w:100,h:78},
     {action:'resize',label:'Agrandir ou restaurer',x:1000,y:0,w:100,h:78},
     {action:'close',label:'Fermer',x:1100,y:0,w:100,h:78},
-    {action:'contents',label:'Sommaire',x:20,y:94,w:366,h:88,selected:index===contentsIndex},
+    {action:'contents',label:'Sommaire',x:20,y:88,w:366,h:76,selected:index===contentsIndex},
   ]
   pages.forEach((page,i)=>{
     if(i!==0&&!page.entries)return
     controls.push({action:'page-'+i,label:i===0?'Prologue':page.title,
-      x:20,y:196+page.section*102,w:366,h:88,section:page.section,
+      x:20,y:172+page.section*86,w:366,h:78,section:page.section,
       selected:index!==contentsIndex&&current?.section===page.section})
   })
+  const website=current&&projectSites[current.id]
+  if(website)controls.push({action:'website',label:'Ouvrir le site de '+current.short,x:1024,y:338,w:96,h:96})
   controls.push(
-    {action:'enter',label:!current?'Ouvrir le livre':index===contentsIndex?'Lire le chapitre 1':current.entries?'Lire le chapitre':index===0?'Entrer dans l’atelier':'Explorer la scène',x:484,y:338,w:636,h:96},
+    {action:'enter',label:!current?'Ouvrir le livre':index===contentsIndex?'Lire le chapitre 1':current.project?'Sommaire des projets':current.directory!==undefined?'Lire la première fiche':current.entries?'Lire le chapitre':index===0?'Entrer dans l’atelier':'Explorer la scène',x:484,y:338,w:website?524:636,h:96},
     {action:'prev',label:index===0?'Couverture':'Précédent',x:438,y:484,w:352,h:98,disabled:index<0},
     {action:'next',label:'Suivant',x:814,y:484,w:352,h:98,disabled:index===pages.length-1}
   )
@@ -169,7 +172,18 @@ export function paintDesktop(c:CanvasRenderingContext2D,index:number,muted:boole
         c.lineWidth=6
         c.stroke()
       }
-      if(nav){
+      if(action==='website'){
+        const cx=x+w/2
+        c.strokeStyle=violet
+        c.lineWidth=5
+        c.beginPath()
+        c.arc(cx,cy,30,0,Math.PI*2)
+        c.moveTo(cx+13,cy)
+        c.ellipse(cx,cy,13,30,0,0,Math.PI*2)
+        c.moveTo(cx-30,cy)
+        c.lineTo(cx+30,cy)
+        c.stroke()
+      }else if(nav){
         if(b.selected)box(x,y+15,8,h-30,4,violet)
         if(b.section!==undefined){
           box(x+24,cy-30,60,60,12,bookmarkColor(b.section))

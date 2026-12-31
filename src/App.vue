@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { prepareArtwork, artwork } from './projectArt'
+import { prepareGallery, slides, nextSlide } from './sophGallery'
+import { projectSites } from './projectSites'
 import { desktopAction } from './desktop'
 import { bookmarkColor } from './theme'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, ExternalLink, FileText, Glasses, List, Maximize, RotateCcw, Volume2, VolumeX, X } from 'lucide-vue-next'
-import { chapters, rooms, roomLabel, pages, contentsIndex, portrait, levelAt, experiences } from './chapters'
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, ExternalLink, FileText, Glasses, Globe, Images, List, Maximize, RotateCcw, Volume2, VolumeX, X } from 'lucide-vue-next'
+import { chapters, rooms, roomLabel, pages, contentsIndex, projectIndex, firstProject, directoryFor, portrait, levelAt, experiences } from './chapters'
 import { initialState, pageOf, picksFor, take } from './session'
 import { logos, prepareLogos } from './logos'
 import { prepareCoverLogo } from './art'
@@ -39,8 +42,20 @@ function restorePage(){
 watch([()=>state.index,()=>state.busy],syncHistory)
 const canvas=ref<HTMLCanvasElement>()
 const dialog=ref<HTMLDialogElement>()
+const slide=ref(0)
+const zoomed=ref(false)
+function changeSlide(step:number){
+  zoomed.value=false
+  slide.value=nextSlide(slide.value,step)
+  world?.displaySlide(slide.value)
+}
+watch(()=>state.index,()=>{slide.value=0;zoomed.value=false})
 const chapter=computed(()=>chapters[state.level])
 const spread=computed(()=>pages[Math.max(0,state.index)])
+const illustration=computed(()=>state.ready?artwork.get(spread.value.id):undefined)
+const site=computed(()=>state.index>=0?projectSites[spread.value.id]:undefined)
+const siteLabel=computed(()=>`Ouvrir le site de ${spread.value.short} dans un nouvel onglet`)
+const linkedPages=Object.keys(projectSites).map(id=>pages.find(page=>page.id===id)!)
 const choices=computed(()=>picksFor(state))
 const summary=computed(()=>choices.value.map((n,i)=>portrait[i][n]).join(' '))
 const question=computed(()=>chapter.value.steps[choices.value.length])
@@ -56,9 +71,7 @@ let world:ReturnType<typeof createWorld>|undefined
 const contacts=[
   ['GitHub','https://github.com/nicolachoquet06250'],
   ['LinkedIn','https://fr.linkedin.com/in/nicolas-choquet-23323993'],
-  ['Portfolio','https://nicolaschoquet.fr/'],
-  ['Voxicraft','https://github.com/nicolachoquet06250/minecraft-webxr'],
-  ['ArduinoBlock Studio','https://nicolachoquet06250.github.io/arduino-block-studio/']
+
 ]
 
 function toggleSound(){
@@ -92,6 +105,20 @@ function go(to:number,enterLevel?:number){
 function send(action:string){
   if(state.busy)return
   if(state.xr&&desktopAction(state.desktop,action))return
+  if(action==='gallery'&&illustration.value&&!state.xr){
+    zoomed.value=false
+    state.panel='gallery'
+    return
+  }
+  if(spread.value.id==='soph-ia'&&action.startsWith('gallery')){
+    if(action==='gallery'&&!state.xr){zoomed.value=false;state.panel='gallery'}
+    else changeSlide(action==='gallery-prev'?-1:1)
+    return
+  }
+  if(action==='website'){
+    if(site.value)window.open(site.value,'_blank','noopener,noreferrer')
+    return
+  }
   if(action==='projector'&&state.level===5) {
     if(!choices.value.length) {
       take(state,1)
@@ -118,7 +145,9 @@ function send(action:string){
   else if(action==='enter'){
     if(state.inside)return
     if(state.index<0)return go(0)
+    if(spread.value.directory!==undefined)return go(firstProject+10*spread.value.directory)
     if(state.index===contentsIndex||spread.value.entries)return go(state.index+1)
+    if(spread.value.project)return go(directoryFor(state.index))
     play('fold')
     go(state.index,levelAt(state.index))
   }else if(action==='return'){
@@ -136,6 +165,11 @@ function send(action:string){
   }
 }
 function handleKey(e:KeyboardEvent){
+  if(state.panel==='gallery'&&!illustration.value&&!e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault()
+    changeSlide(e.key==='ArrowLeft'?-1:1)
+    return
+  }
   if(state.panel||state.busy||e.altKey||e.ctrlKey||e.metaKey||state.xr)return
   if(e.key==='Escape'){
     if(state.inside)send('return')
@@ -175,7 +209,7 @@ onMounted(async()=>{
   window.addEventListener('popstate',restorePage)
   try {
     const fonts=['600 24px Inter','400 24px Inter','500 36px "EB Garamond"','italic 500 36px "EB Garamond"'].map(f=>document.fonts.load(f))
-    await Promise.all([...fonts,prepareCoverLogo(),prepareLogos()])
+    await Promise.all([...fonts,prepareCoverLogo(),prepareLogos(),prepareGallery(),prepareArtwork()])
     if(canvas.value)world=createWorld(canvas.value,state,send)
   }catch(error){
     console.error(error)
@@ -214,7 +248,7 @@ onUnmounted(()=>{window.removeEventListener('popstate',restorePage);window.remov
       <div v-if="state.warning" class="warning" role="status">{{ state.warning }}<button aria-label="Fermer" @click="state.warning=''"><X/></button></div>
       <div v-if="state.fallback&&!state.inside" class="textOnly sheet">
         <h1><img v-for="url in logos[spread.id]" :key="url" :src="url" class="company-logo" alt=""/>{{ state.index<0?'Entre les lignes':spread.title }}</h1>
-        <template v-if="state.index>=0"><b>{{ spread.role }} · {{ spread.date }}</b><p>{{ spread.story }}</p></template>
+        <template v-if="state.index>=0"><b>{{ spread.role }} · {{ spread.date }}</b><p>{{ spread.story }}</p><p v-if="spread.project">{{spread.project.detail}}</p></template>
       </div>
       <section v-if="!state.inside" class="reading" aria-label="Feuilleter le livre">
         <output v-if="state.hover&&!state.busy" class="hover">{{state.hover}}</output>
@@ -231,12 +265,17 @@ onUnmounted(()=>{window.removeEventListener('popstate',restorePage);window.remov
           </button>
           <div class="middle">
             <button class="explore" :disabled="state.busy" @click="send('enter')">
-              <BookOpen v-if="state.index<0||state.index===contentsIndex||spread.entries"/><Compass v-else/>
-              {{ state.index<0?'Ouvrir le livre':state.index===contentsIndex?'Lire le chapitre 1':spread.entries?'Lire le chapitre':state.index===0?'Entrer dans l’atelier':'Explorer '+spread.place }}
+              <BookOpen v-if="state.index<0||state.index===contentsIndex||spread.entries||spread.directory!==undefined||spread.project"/><Compass v-else/>
+              {{ state.index<0?'Ouvrir le livre':state.index===contentsIndex?'Lire le chapitre 1':spread.project?'Sommaire des projets':spread.directory!==undefined?'Lire la première fiche':spread.entries?'Lire le chapitre':state.index===0?'Entrer dans l’atelier':'Explorer '+spread.place }}
               <ArrowRight/>
             </button>
+            <div v-if="!state.busy&&(illustration||spread.id==='soph-ia'||site)" class="projectTools">
+              <button v-if="illustration||spread.id==='soph-ia'" class="circle" title="Voir les illustrations" aria-label="Voir les illustrations" @click="send('gallery')"><Images/></button>
+              <a v-if="site" class="projectSource circle" :href="site" target="_blank" rel="noopener noreferrer"
+                :title="siteLabel" :aria-label="siteLabel"><Globe aria-hidden="true"/></a>
+            </div>
             <div class="dots" aria-label="Accès rapide aux chapitres">
-              <button v-for="(ch,i) of pages" :key="ch.id" :title="ch.short" :aria-label="ch.short" :aria-current="i===state.index?'page':undefined" @click="go(i)"><span/></button>
+              <button v-for="(ch,i) of pages" v-show="!ch.project||directoryFor(i)===(spread.project?directoryFor(state.index):state.index)" :key="ch.id" :title="ch.short" :aria-label="ch.short" :aria-current="i===state.index?'page':undefined" @click="go(i)"><span/></button>
             </div>
           </div>
           <button v-if="state.index<pages.length-1" class="page next" :disabled="state.busy" aria-label="Page suivante" @click="send('next')">
@@ -274,17 +313,31 @@ onUnmounted(()=>{window.removeEventListener('popstate',restorePage);window.remov
           </div>
           <div v-else class="answers">
             <button @click="send('return')">Retour au livre</button>
-            <button v-if="state.level===7" @click="state.panel='contact'">Mes projets <ArrowRight/></button>
+            <button v-if="state.level===7" @click="go(projectIndex)">Mes projets <ArrowRight/></button>
             <button v-else-if="nextRoom" @click="send('level-'+chapters.indexOf(nextRoom))">{{nextRoom.title}} <ArrowRight/></button>
             <button v-else @click="go(state.index+1)">{{pages[state.index+1]?.title}} <ArrowRight/></button>
           </div>
         </article>
       </section>
     </template>
-    <dialog ref="dialog" class="sheet drawer" aria-labelledby="panelTitle" @cancel.prevent="state.panel=''" @click="e=>{if(e.target===dialog && e.clientX<dialog!.getBoundingClientRect().left)state.panel=''}">
+    <dialog ref="dialog" class="sheet" :class="state.panel==='gallery'?'gallery':'drawer'" aria-labelledby="panelTitle" @cancel.prevent="state.panel=''" @click="e=>{if(e.target===dialog && e.clientX<dialog!.getBoundingClientRect().left)state.panel=''}">
       <div class="drawer-head">
         <b>Entre les lignes</b><button title="Fermer" aria-label="Fermer" @click="state.panel=''"><X/></button>
       </div>
+      <template v-if="state.panel==='gallery'">
+        <h1 id="panelTitle">{{ illustration?spread.title:'Soph IA · '+slides[slide].title }}</h1>
+        <div class="picture" :class="{zoomed}" :key="slide">
+          <button :aria-label="zoomed?'Réduire':'Agrandir'" @click="zoomed=!zoomed">
+            <img v-if="illustration" :src="illustration.src" :alt="spread.title"/>
+            <img v-else :src="slides[slide].src" :alt="slides[slide].text"/>
+          </button>
+        </div>
+        <div v-if="!illustration" class="galleryControls">
+          <button class="circle" aria-label="Illustration précédente" @click="changeSlide(-1)"><ChevronLeft/></button>
+          <span aria-live="polite">{{slide+1}} / {{slides.length}}</span>
+          <button class="circle" aria-label="Illustration suivante" @click="changeSlide(1)"><ChevronRight/></button>
+        </div>
+      </template>
       <template v-if="state.panel==='contents'">
         <h1 id="panelTitle">Sommaire</h1>
         <p>{{ count }} / {{chapters.length}} scènes terminées</p>
@@ -293,6 +346,7 @@ onUnmounted(()=>{window.removeEventListener('popstate',restorePage);window.remov
           :style="ch.entries||i===0?{backgroundColor:bookmarkColor(ch.section)}:undefined"
           :aria-current="i===state.index?'page':undefined" @click="go(i)">
           <small v-if="(ch.entries&&!logos[ch.id])||!i">0{{ch.section}}</small>
+          <small v-else-if="ch.project">{{i-firstProject+1}}</small>
           <span v-else class="marks"><img v-for="url in logos[ch.id]" :key="url" class="company-logo" :src="url" alt=""/></span>
           <span>{{ch.short}}<em>{{i?ch.date:'Présentation et passions'}}</em></span>
           <Check v-if="completed(ch.id)"/><ChevronRight v-else/>
@@ -312,6 +366,9 @@ onUnmounted(()=>{window.removeEventListener('popstate',restorePage);window.remov
           <p>{{ch.story}}</p>
           <p v-for="project in ch.projects" :key="project">{{project}}</p>
           <em>{{ch.skills.join('  ·  ')}}</em>
+          <a v-if="projectSites[ch.id]" class="line" :href="projectSites[ch.id]" target="_blank" rel="noopener noreferrer">
+            <Globe aria-hidden="true"/> Visiter le site de {{ch.short}}
+          </a>
           <button class="line" @click="send('level-'+chapters.indexOf(ch))">Entrer dans la scène <ArrowRight/></button>
         </article>
         <button class="row" @click="state.panel='contact'">Liens et projets <ArrowRight/></button>
@@ -335,8 +392,11 @@ onUnmounted(()=>{window.removeEventListener('popstate',restorePage);window.remov
       </template>
       <template v-if="state.panel==='contact'">
         <h1 id="panelTitle">Et ensuite ?</h1>
-        <p>Retrouve mon travail et les projets que je développe en dehors du bureau.</p>
+        <p>Retrouve mes profils et les sites de mes projets.</p>
         <a v-for="[name,url] in contacts" class="row" :href="url" :key="url" target="_blank" rel="noopener noreferrer">{{name}}<ExternalLink/></a>
+        <a v-for="page in linkedPages" class="row projectLink" :href="projectSites[page.id]" :key="page.id" target="_blank" rel="noopener noreferrer">
+          <Globe aria-hidden="true"/>{{page.short}}
+        </a>
         <button class="line" @click="state.panel='resume'"><FileText/>Lire mon CV</button>
         <button class="line" @click="go(0)"><BookOpen/>Retour au prologue</button>
       </template>

@@ -1,3 +1,4 @@
+import { projects, type Project } from './projects.ts'
 import { violet, accent } from './theme.ts'
 
 export interface Challenge {
@@ -42,8 +43,8 @@ export const chapters: Chapter[] = [
     result: 'Trois prises pour raconter mon univers. Tu peux modifier ce portrait en rejouant la scène.'
   },
   {
-    id: 'santiane', title: 'Santiane', short: 'Santiane', date: '2014', role: 'Développement web',
-    story: 'Je fais mes premiers pas sur un intranet. Je travaille sur des tableaux dynamiques et sur la génération de fichiers CSV.',
+    id: 'santiane', title: 'Santiane', short: 'Santiane', date: 'Sept. – oct. 2014', role: 'Développement web',
+    story: 'Je découvre le développement web en assurant la maintenance de l’intranet de Santiane. Je crée des tableaux dynamiques et des exports CSV.',
     skills: ['Intranet', 'Tableaux', 'CSV'], place: 'le bureau', color: '#306b91',
     mission: 'Une ligne de trop',
     steps: [
@@ -54,8 +55,9 @@ export const chapters: Chapter[] = [
     result: 'Les fichiers reprennent la sélection et son ordre, même après un changement de mois.'
   },
   {
-    id: 'ice', title: 'ICE Computer', short: 'ICE Computer', date: '2014 — 2015', role: 'Développeur web',
-    story: 'Pour Phoneminute, je donne une vitrine à un atelier de réparation. Chaque visiteur doit retrouver la prestation correspondant à son appareil.',
+    id: 'ice', title: 'ICE Computer', short: 'ICE Computer', date: 'Oct. 2014 – oct. 2015', role: 'Développeur web',
+    story: 'Sur phoneminute.fr, je classe les PC, tablettes et mobiles par catégorie et par marque. Chaque modèle donne accès aux réparations proposées.',
+    projects:['Le site vitrine de l’atelier de réparation est aujourd’hui fermé.'],
     skills: ['Catalogue', 'Site vitrine', 'Navigation'], place: 'l’atelier de réparation', color: '#bd613a',
     mission: 'Du comptoir au catalogue',
     steps: [
@@ -66,8 +68,12 @@ export const chapters: Chapter[] = [
     result: 'La cliente retrouve le remplacement de vitre de sa tablette, sans passer par le téléphone.'
   },
   {
-    id: 'azuriel', title: 'Azuriel / Ovadys', short: 'Azuriel Technologies / Ovadys', date: '2015 — 2017', role: 'Développeur PHP',
-    story: 'Je développe le CRM d’une hotline. Il rapproche les appels Keyyo des fiches PrestaShop pour retrouver les commandes, les mémos et les échanges.',
+    id: 'azuriel', title: 'Azuriel / Ovadys', short: 'Azuriel Technologies / Ovadys', date: 'Oct. 2015 – mai 2017', role: 'Développeur PHP',
+    story: 'Pour la hotline d’un vendeur de matériel de piscine, je synchronise le CRM avec PrestaShop. Un appel Keyyo affiche la fiche, les échanges Gmail et les mémos.',
+    projects:[
+      'Pour un numéro inconnu, le conseiller ouvre une fiche provisoire. Dès qu’il identifie le client, le CRM associe son numéro aux appels entrants et sortants.',
+      'En tête de l’historique, la durée de l’appel défile en direct. Le conseiller voit les alertes et peut modifier le motif utilisé pour les statistiques.'
+    ],
     skills: ['PHP', 'MySQL', 'Téléphonie IP'], place: 'la hotline', color: accent, mission: 'Le deuxième appel',
     steps: [
       step('Un numéro inconnu appelle pour une pompe en panne. Deux clients portent le nom Martin.', ['Fusionner', 'Créer un mémo', 'Choisir au hasard'], 1, 'Conserve le problème sur une fiche provisoire, le temps de vérifier son identité.'),
@@ -77,8 +83,9 @@ export const chapters: Chapter[] = [
     result: 'Au deuxième appel, la bonne commande et le mémo de la pompe apparaissent ensemble.'
   },
   {
-    id: 'doctissimo', title: 'Doctissimo', short: 'Doctissimo', date: '2017 — 2019', role: 'Développeur full stack',
-    story: 'Je participe à la maintenance de MesDiscussions, à la migration d’un forum et à l’optimisation de ses performances.',
+    id: 'doctissimo', title: 'Doctissimo', short: 'Doctissimo', date: 'Août 2017 – août 2019', role: 'Développeur full stack',
+    story: 'Je maintiens MesDiscussions et migre un forum depuis vBulletin. Je réduis le nombre de requêtes et les temps de chargement.',
+    projects:['Je fais évoluer les fonctionnalités et corrige des failles XSS, d’inclusion de fichiers et d’injection SQL.'],
     skills: ['PHP', 'MySQL', 'Migration'], place: 'le forum', color: '#39659a', mission: 'La réponse disparue',
     steps: [
       step('Deux discussions ont le même titre. La réponse R9 pointait vers le message 42. Quelle clé garder ?', ['Le titre', 'Le parent 42', 'La date'], 1, 'Le même titre apparaît dans deux fils différents. Le lien au parent est unique.'),
@@ -121,8 +128,9 @@ export const chapters: Chapter[] = [
     result: '« Cette fois le parent 18 devient 93. Je vérifie son identifiant, même quand les titres se ressemblent. » L’étudiante prend le feutre et explique sa méthode.'
   },
   {
-    id: 'orange', parent: 'norsys', title: 'Orange', short: 'Orange · ATOL', date: '2019 — 2022', role: 'Parcours de dépannage',
-    story: 'Sur ATOL, je participe à la refonte du parcours de dépannage, aux questions de diagnostic et à l’accessibilité des écrans.',
+    id: 'orange', parent: 'norsys', title: 'Orange', short: 'Orange · ATOL', date: 'Sept. 2019 – sept. 2022', role: 'Parcours de dépannage',
+    story: 'Sur ATOL, je refonds les écrans avec OB1 et améliore leur accessibilité. J’ajoute des questions de diagnostic et j’intègre le chatbot Djingo.',
+    projects:['Si le diagnostic ne suffit pas, le parcours revient au test classique. Djingo peut recueillir le motif de panne ou récapituler les réponses.'],
     skills: ['PHP', 'JavaScript', 'Accessibilité'], place: 'la salle ATOL', color: '#c06828', mission: 'Et si je ne sais pas ?',
     steps: [
       step('L’abonné ne sait pas si le voyant clignote. Quelle branche ajouter au diagnostic ?', ['Oui', 'Non', 'Je ne sais pas'], 2, 'Accepte une réponse incertaine sans inventer un symptôme.'),
@@ -192,7 +200,9 @@ export const roomLabel = (ch:Chapter)=>ch.id==='norsys'?'Agence':ch.id==='ia'?'A
 export type Spread = Pick<Chapter,'id'|'title'|'short'|'date'|'role'|'story'|'place'|'color'> & {
   section:number
   level:number
-  entries?:Chapter[]
+  entries?:Pick<Chapter,'id'|'title'|'date'>[]
+  project?:Project
+  directory?:number
 }
 export const pages:Spread[]=[
   {...chapters[0],section:0,level:0},
@@ -216,14 +226,41 @@ section('Entreprendre et transmettre','Création et pédagogie',
   'En parallèle de mes missions, je cofonde Daftlink et j’accompagne des étudiants en BTS à Nice.',
   violet,chapters.slice(6,8))
 
+export const projectIndex=pages.length
+const directories=[
+  ['Projets personnels','Mondes et jeux XR','Mes univers virtuels, mes jeux sur navigateur et mes outils pour créer des mondes en équipe.'],
+  ['Web et logiciels','Création et outils','Mes projets web, de la boutique artisanale aux bureaux virtuels, et mes outils de développement.'],
+  ['Initiatives et veille','IA et prototypes','Mes initiatives chez Norsys, mes expérimentations avec l’IA et mes prototypes de réalité virtuelle.']
+]
+export const firstProject=projectIndex+directories.length
+export const directoryFor=(index:number)=>projectIndex+Math.floor((index-firstProject)/10)
+directories.forEach(([title,date,story],directory)=>{
+  pages.push({id:'projects-'+directory,title,short:title,role:'Chapitre 04',story,date,directory,
+    section:4,level:0,place:'',color:violet,entries:directory===0?projects:undefined})
+})
+for(const project of projects){
+  pages.push({...project,short:project.title,section:4,level:0,place:'',color:violet,project})
+}
+
+export function projectRows(left:boolean,directory:number){
+  const start=directory*10+(left?0:5)
+  return projects.slice(start,start+5).map((project,i)=>({
+    project,index:firstProject+start+i,y:365+i*166
+  }))
+}
+export function projectLink(left:boolean,v:number,directory:number){
+  const row=projectRows(left,directory).find(r=>Math.abs(r.y-(1-v)*1280)<79)
+  if(row)return {action:'page-'+row.index,label:row.project.title}
+}
+
 // Shared vertical positions for the print and the mouse, touch and XR rays.
 export function contentsRows(left:boolean){
   return pages.map((page,index)=>({page,index}))
-    .filter(({page,index})=>index!==contentsIndex&&(page.section<2)===left)
-    .map((row,i)=>({...row,y:left?350+i*146:132+i*124}))
+    .filter(({page,index})=>index!==contentsIndex&&index<=projectIndex&&(page.section<2)===left)
+    .map((row,i)=>({...row,y:left?350+i*146:115+i*115}))
 }
 export function contentsLink(left:boolean,v:number){
-  const row=contentsRows(left).find(r=>Math.abs(r.y-(1-v)*1280)<(left?73:62))
+  const row=contentsRows(left).find(r=>Math.abs(r.y-(1-v)*1280)<(left?73:57))
   if(row)return {action:'page-'+row.index,label:row.page.title}
 }
 

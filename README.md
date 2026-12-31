@@ -1,6 +1,6 @@
 # Entre les lignes
 
-Portfolio en relief de Nicolas Choquet, développé avec Vue 3, TypeScript, Vite et Babylon.js. Après le prologue et le sommaire interactif, trois chapitres structurent le livre. « Alternances » rassemble Santiane, ICE Computer, Azuriel / Ovadys et Doctissimo. « Norsys » présente mon rôle et mes quatre missions client, d’Orange à Euclyde, puis mes projets internes de développement IA. « Entreprendre et transmettre » réunit Daftlink et IRIS Nice. Chaque chapitre s’ouvre sur un sommaire cliquable. Les onglets mènent au prologue et aux trois ouvertures de chapitre.
+Portfolio en relief de Nicolas Choquet, développé avec Vue 3, TypeScript, Vite et Babylon.js. Après le prologue et le sommaire interactif, quatre chapitres structurent le livre. « Alternances » rassemble Santiane, ICE Computer, Azuriel / Ovadys et Doctissimo. « Norsys » présente mon rôle et mes quatre missions client, d’Orange à Euclyde, puis mes projets internes de développement IA. « Entreprendre et transmettre » réunit Daftlink et IRIS Nice. « Projets personnels » réunit mes créations dans trois doubles pages de sommaire qui donnent accès à 30 fiches illustrées. Chaque fiche permet de revenir à son sommaire. Sur les fiches et le portable VR, le globe ouvre le site associé lorsqu’une adresse est renseignée dans `src/projectSites.ts`. Chaque chapitre s’ouvre sur un sommaire cliquable. Les onglets mènent au prologue et aux quatre ouvertures de chapitre.
 
 ## Ouvrir le livre
 

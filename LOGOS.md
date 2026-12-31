@@ -14,3 +14,9 @@ Les marques appartiennent à leurs titulaires respectifs. Le livre intègre les 
 | Euclyde | [Annuaire de Telecom Valley](https://www.telecom-valley.fr/wp-content/uploads/2024/06/Euclyde_annuaire_2.png) |
 | Daftlink | [Site Daftlink](https://daftlink.com/assets/logo-daftlink-C5oKAy4o.png) |
 | IRIS Nice | [École IRIS](https://www.ecoleiris.fr/sites/site/7/files/500x500-logo-iris.png) |
+
+## Illustrations des projets
+
+Les fichiers de `src/project-art/` sont les images de partage Open Graph des sites indiqués dans `src/projectSites.ts`, enregistrées en WebP pour la lecture hors ligne. Pour ts2vrcs, le chemin `/og-image.png` a été résolu sur le domaine public du projet.
+
+Les quatre vues de `src/soph-ia/` sont les captures originales de BiblIAtheque Importer fournies par Nicolas Choquet, dans l’ordre du mode assisté, de la sélection, de la destination et du résumé.

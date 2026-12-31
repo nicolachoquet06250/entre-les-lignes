@@ -28,7 +28,7 @@ export function initialState(){
     desktop:desktopState(),index:0, level:0, inside:false, busy:false, ready:false, xr:false, xrAvailable:false,
     muted:true, reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
     hover:'', hint:'', warning:'', fallback:false, progress:restoreProgress(saved),
-    panel:'' as ''|'contents'|'help'|'resume'|'contact'
+    panel:'' as ''|'contents'|'help'|'resume'|'contact'|'gallery'
   }
 }
 export type State = ReturnType<typeof initialState>
