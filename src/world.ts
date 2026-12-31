@@ -16,8 +16,9 @@ import { Book } from './book'
 import { apartment } from './apartment'
 import { diorama } from './diorama'
 import { walkRoom } from './xrControls'
+import { pickAction } from './xrPointers'
 import { Headset } from './headset'
-import { pages } from './chapters'
+import { pages, levelAt } from './chapters'
 import { picksFor, type State } from './session'
 
 const smooth=(t:number)=>t*t*(3-2*t)
@@ -116,7 +117,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
       const i=forward?book.next:book.index
       book.show(i)
       s.index=i
-      s.level=Math.max(i,0)
+      s.level=levelAt(i)
       s.hint=''
       refresh()
       after?.()
@@ -136,7 +137,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     s.hint=''
     mini.update(picksFor(s),false)
     run(770,f=>{inside=1-f},()=>{
-      inside=0;s.level=s.index
+      inside=0;s.level=levelAt(s.index)
       recenter();refresh()
     })
   }
@@ -146,8 +147,8 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     const angle=turning?smooth(book.progress):0
     const closed=lerp(Number(book.index<0),Number(book.next<0),angle)
     const shown=turning&&book.progress>=.5?book.next:book.index
-    if(turning && shown>=0 && shown!==current){
-      s.level=shown
+    if(turning && shown>=0 && levelAt(shown)!==current){
+      s.level=levelAt(shown)
       refresh()
     }
     const ratio=canvas.clientWidth/canvas.clientHeight
@@ -155,7 +156,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
     const k=1-Math.exp(-dt*5.2)
     tilt=lerp(tilt,aimY,k);pan=lerp(pan,aimX,k)
     const focus=closed*2.08
-    const miniOn=shown>=0&&fold>.001
+    const miniOn=shown>=0&&(!pages[shown].entries||inside>0)&&fold>.001
     const root=mini.m.root
     root.setEnabled(miniOn)
     contact.setEnabled(miniOn&&inside<.92)
@@ -221,7 +222,7 @@ export function createWorld(canvas:HTMLCanvasElement,s:State,send:(action:string
   }
   function pick(e:PointerEvent){
     const rect=canvas.getBoundingClientRect()
-    return scene.pick(e.clientX-rect.left,e.clientY-rect.top)?.pickedMesh?.metadata
+    return pickAction(scene.pick(e.clientX-rect.left,e.clientY-rect.top))
   }
   function pointerDown(e:PointerEvent) {
     wake()

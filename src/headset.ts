@@ -7,7 +7,7 @@ import { questBackButton, sticks } from './xrControls'
 import { connectPointers } from './xrPointers'
 import type { Scene } from '@babylonjs/core/scene'
 import { Model, button, V } from './model'
-import { pages, chapters, clients } from './chapters'
+import { pages, chapters, rooms, roomLabel } from './chapters'
 import { picksFor, type State } from './session'
 import { paper, ink, wrap, sans, serif } from './art'
 
@@ -78,7 +78,7 @@ export class Headset {
     }
     if(!s.inside){
       if(s.index>=0)tile('prev',s.index===0?'Couverture':'Précédent',-.34,.075)
-      tile('enter',s.index<0?'Ouvrir':'Entrer',0,.075)
+      tile('enter',s.index<0?'Ouvrir':pages[s.index].entries?'Lire':'Entrer',0,.075)
       if(s.index<pages.length-1)tile('next','Suivant',.34,.075)
       tile('quit','Sortir de VR',0,.175)
     }else{
@@ -96,7 +96,8 @@ export class Headset {
       tile('reset','Rejouer',0,-.264)
       tile('quit','Sortir de VR',.34,-.264)
       if(ch.id==='norsys'||ch.parent){
-        clients.forEach((cl,i)=>tile('level-'+chapters.indexOf(cl),cl.title,(i-1.5)*.255,.27,.24,.071))
+        const spacing=1.08/rooms.length
+        rooms.forEach((cl,i)=>tile('level-'+chapters.indexOf(cl),roomLabel(cl),(i-(rooms.length-1)/2)*spacing,.27,spacing-.01,.071))
       }
     }
     for(const mesh of hud.root.getChildMeshes())mesh.renderingGroupId=1

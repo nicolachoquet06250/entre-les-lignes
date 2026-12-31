@@ -42,6 +42,5 @@ export function take(s:State,choice:number) {
   return verdict.picks!==old
 }
 export function pageOf(level:number) {
-  const ch=chapters[level]
-  return ch.parent ? pages.findIndex(p=>p.id===ch.parent) : level
+  return pages.findIndex(p=>p.id===chapters[level]?.id)
 }

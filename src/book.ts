@@ -8,7 +8,7 @@ import type { Scene } from '@babylonjs/core/scene'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { Model, PI, button, clamp } from './model'
 import { cover, leaf } from './art'
-import { pages } from './chapters'
+import { chapterRow, pages } from './chapters'
 
 export const width=4.16, depth=5.28, height=.28
 const n=56
@@ -91,13 +91,15 @@ export class Book {
     body.cyl([0,.115,0],.29,5.53,'#143634',.29,28,[PI/2,0,0])
     body.box([.16,.22,-2.945],[.26,.028,.75],'#ad3d28',[.3,0,0])
     for(let i=0;i<pages.length;i++){
-      const z=2.12-i*.6
+      const page=pages[i]
+      if(i!==0&&!page.entries)continue
+      const z=2.05-page.section*1.32
       const tab=button(body.box([4.36,.205,z],[.43,.045,.477],pages[i].color),'page-'+i)
       tab.metadata.label=pages[i].short
       const txt=body.texture('tab'+i,90,120,(c,w,h)=>{
         c.fillStyle=pages[i].color;c.fillRect(0,0,w,h)
         c.fillStyle='#fffae5';c.font='600 43px Inter, Arial';c.textAlign='center'
-        c.fillText('0'+i,w/2,77)
+        c.fillText('0'+page.section,w/2,77)
       })
       body.plane([4.424,.23,z],.305,.45,txt,[PI/2,0,0])
     }
@@ -130,6 +132,11 @@ export class Book {
     this.right.material=this.print(i,false)
     this.right.mesh.name=i<0?'open':'next'
     this.right.mesh.metadata.action=this.right.mesh.name
+    const entries=pages[i]?.entries
+    this.right.mesh.metadata.link=entries ? (v:number)=>{
+      const row=entries.findIndex((_,n)=>Math.abs(chapterRow(n,entries.length)-(1-v)*1280)<(entries.length===5?75:80))
+      if(row>=0)return {action:'page-'+(i+row+1),label:entries[row].title}
+    } : undefined
     this.moving.mesh.setEnabled(false)
     this.backside.mesh.setEnabled(false)
     for(const [key,mat] of this.textures){

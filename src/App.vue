@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { ArrowDownRight, ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, ExternalLink, FileText, Glasses, List, Maximize, RotateCcw, Volume2, VolumeX, X } from 'lucide-vue-next'
-import { chapters, clients, pages, portrait } from './chapters'
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, ExternalLink, FileText, Glasses, List, Maximize, RotateCcw, Volume2, VolumeX, X } from 'lucide-vue-next'
+import { chapters, rooms, roomLabel, pages, portrait, levelAt, experiences } from './chapters'
 import { initialState, pageOf, picksFor, take } from './session'
+import { logos, prepareLogos } from './logos'
 import { prepareCoverLogo } from './art'
 import { createWorld } from './world'
 import { Sounds } from './sound'
@@ -15,7 +16,9 @@ const spread=computed(()=>pages[Math.max(0,state.index)])
 const choices=computed(()=>picksFor(state))
 const summary=computed(()=>choices.value.map((n,i)=>portrait[i][n]).join(' '))
 const question=computed(()=>chapter.value.steps[choices.value.length])
-const isOffice=computed(()=>state.level===5 || !!chapter.value.parent)
+const roomIndex=computed(()=>rooms.indexOf(chapter.value))
+const isOffice=computed(()=>roomIndex.value>=0)
+const nextRoom=computed(()=>isOffice.value?rooms[roomIndex.value+1]:undefined)
 const completed=(id:string)=>state.progress[id]?.length===chapters.find(c=>c.id===id)?.steps.length
 const count=computed(()=>chapters.filter(c=>completed(c.id)).length)
 const sticks=reactive({x:0,y:0})
@@ -56,7 +59,7 @@ function go(to:number,enterLevel?:number){
   if(to===state.index){visit();return}
   play('turn')
   if(world)world.turn(to,visit)
-  else {state.index=to;state.level=Math.max(to,0);visit()}
+  else {state.index=to;state.level=levelAt(to);visit()}
 }
 function send(action:string){
   if(state.busy)return
@@ -84,12 +87,13 @@ function send(action:string){
   else if(action==='enter'){
     if(state.inside)return
     if(state.index<0)return go(0)
+    if(spread.value.entries)return go(state.index+1)
     play('fold')
-    go(state.index,state.index)
+    go(state.index,levelAt(state.index))
   }else if(action==='return'){
     play('turn')
     if(world)world.leave()
-    else {state.inside=false;state.level=state.index}
+    else {state.inside=false;state.level=levelAt(state.index)}
   }else if(action==='quit'||action==='vr'){
     if(world)void world.vr()
     else state.panel='help'
@@ -139,7 +143,7 @@ onMounted(async()=>{
   window.addEventListener('keydown',handleKey)
   try {
     const fonts=['600 24px Inter','400 24px Inter','500 36px "EB Garamond"','italic 500 36px "EB Garamond"'].map(f=>document.fonts.load(f))
-    await Promise.all([...fonts,prepareCoverLogo()])
+    await Promise.all([...fonts,prepareCoverLogo(),prepareLogos()])
     if(canvas.value)world=createWorld(canvas.value,state,send)
   }catch(error){
     console.error(error)
@@ -176,15 +180,15 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
       </header>
       <div v-if="state.warning" class="warning" role="status">{{ state.warning }}<button aria-label="Fermer" @click="state.warning=''"><X/></button></div>
       <div v-if="state.fallback&&!state.inside" class="textOnly sheet">
-        <h1>{{ state.index<0?'Entre les lignes':spread.title }}</h1>
+        <h1><img v-for="url in logos[spread.id]" :key="url" :src="url" class="company-logo" alt=""/>{{ state.index<0?'Entre les lignes':spread.title }}</h1>
         <template v-if="state.index>=0"><b>{{ spread.role }} · {{ spread.date }}</b><p>{{ spread.story }}</p></template>
       </div>
       <section v-if="!state.inside" class="reading" aria-label="Feuilleter le livre">
         <output v-if="state.hover&&!state.busy" class="hover">{{state.hover}}</output>
         <div class="mobile-title" v-if="!state.fallback&&state.index>=0">
-          <span>{{ state.index?'Chapitre 0'+state.index:'Prologue' }}</span>
-          <h1>{{spread.title}}</h1>
-          {{spread.role}}
+          <span>{{ state.index?'Chapitre 0'+spread.section:'Prologue' }}</span>
+          <h1><img v-for="url in logos[spread.id]" :key="url" :src="url" class="company-logo" alt=""/>{{spread.title}}</h1>
+          {{spread.entries?spread.date:spread.role}}
         </div>
         <p v-if="!state.fallback&&state.index>=0" class="mobile-story">{{spread.story}}</p>
         <footer>
@@ -194,8 +198,8 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
           </button>
           <div class="middle">
             <button class="explore" :disabled="state.busy" @click="send('enter')">
-              <BookOpen v-if="state.index<0"/><Compass v-else/>
-              {{ state.index<0?'Ouvrir le livre':state.index===0?'Entrer dans l’atelier':'Explorer '+spread.place }}
+              <BookOpen v-if="state.index<0||spread.entries"/><Compass v-else/>
+              {{ state.index<0?'Ouvrir le livre':spread.entries?'Lire le chapitre':state.index===0?'Entrer dans l’atelier':'Explorer '+spread.place }}
               <ArrowRight/>
             </button>
             <div class="dots" aria-label="Accès rapide aux chapitres">
@@ -214,7 +218,7 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
       <section v-else class="mission">
         <output v-if="state.hover&&!isOffice" class="hover">{{state.hover}}</output>
         <div v-if="isOffice" class="rooms">
-          <button v-for="(ch,i) in [pages[5],...clients]" :key="ch.id" :aria-current="state.level===chapters.indexOf(ch)?'step':undefined" @click="send('level-'+chapters.indexOf(ch))">{{i?ch.title:'Agence'}}<Check v-if="completed(ch.id)" :size="14"/></button>
+          <button v-for="ch in rooms" :key="ch.id" :aria-current="state.level===chapters.indexOf(ch)?'step':undefined" @click="send('level-'+chapters.indexOf(ch))">{{roomLabel(ch)}}<Check v-if="completed(ch.id)" :size="14"/></button>
         </div>
         <div class="stick" v-if="!state.fallback" @pointerdown="joystick" @pointermove="joystick" @pointercancel="release" @lostpointercapture="release" @pointerup="release"><i :style="{transform:'translate('+sticks.x*24+'px,'+sticks.y*24+'px)'}"/></div>
         <div class="missionTools" v-if="!state.fallback">
@@ -222,7 +226,7 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
           <button class="paper icon" :title="miniPanel?'Afficher le défi':'Masquer le défi'" :aria-label="miniPanel?'Afficher le défi':'Masquer le défi'" @click="miniPanel=!miniPanel"><BookOpen/></button>
         </div>
         <article class="sheet challenge" v-show="!miniPanel">
-          <div class="meta">{{chapter.short}} <span v-if="question">{{choices.length+1}} / 3</span><span v-else>Terminé <Check :size="15" /></span>
+          <div class="meta"><img v-for="url in logos[chapter.id]" :key="url" class="company-logo" :src="url" alt=""/>{{chapter.short}} <span v-if="question">{{choices.length+1}} / 3</span><span v-else>Terminé <Check :size="15" /></span>
             <button aria-label="Rejouer" title="Rejouer" @click="send('reset')"><RotateCcw :size="18"/></button>
           </div>
           <h1>{{chapter.mission}}</h1>
@@ -238,7 +242,7 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
           <div v-else class="answers">
             <button @click="send('return')">Retour au livre</button>
             <button v-if="state.level===7" @click="state.panel='contact'">Mes projets <ArrowRight/></button>
-            <button v-else-if="isOffice&&state.level!==11" @click="send('level-'+(state.level===5?8:state.level+1))">{{chapters[state.level===5?8:state.level+1].title}} <ArrowRight/></button>
+            <button v-else-if="nextRoom" @click="send('level-'+chapters.indexOf(nextRoom))">{{nextRoom.title}} <ArrowRight/></button>
             <button v-else @click="go(state.index+1)">{{pages[state.index+1]?.title}} <ArrowRight/></button>
           </div>
         </article>
@@ -252,15 +256,13 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
         <h1 id="panelTitle">Sommaire</h1>
         <p>{{ count }} / {{chapters.length}} scènes terminées</p>
         <button class="row" @click="go(-1)"><BookOpen/>Couverture<ChevronRight/></button>
-        <template v-for="(ch,i) of pages" :key="ch.id">
-          <button class="row" :aria-current="i===state.index?'page':undefined" @click="go(i)">
-            <small>0{{i}}</small><span>{{ch.short}}<em>{{i?ch.date:'Présentation et passions'}}</em></span>
-            <Check v-if="completed(ch.id)"/><ChevronRight v-else/>
-          </button>
-          <button v-if="ch.id==='norsys'" v-for="client in clients" :key="client.id" class="row sub" @click="send('level-'+chapters.indexOf(client))">
-            <ArrowDownRight/>{{client.short}}<Check v-if="completed(client.id)"/><ChevronRight v-else/>
-          </button>
-        </template>
+        <button v-for="(ch,i) of pages" :key="ch.id" class="row" :class="{divider:ch.entries,sub:chapters[ch.level].parent}"
+          :aria-current="i===state.index?'page':undefined" @click="go(i)">
+          <small v-if="(ch.entries&&!logos[ch.id])||!i">0{{ch.section}}</small>
+          <span v-else class="marks"><img v-for="url in logos[ch.id]" :key="url" class="company-logo" :src="url" alt=""/></span>
+          <span>{{ch.short}}<em>{{i?ch.date:'Présentation et passions'}}</em></span>
+          <Check v-if="completed(ch.id)"/><ChevronRight v-else/>
+        </button>
         <button class="row" @click="state.panel='contact'"><ExternalLink/>Projets et liens<ChevronRight/></button>
       </template>
       <template v-if="state.panel==='resume'">
@@ -268,12 +270,14 @@ onUnmounted(()=>{window.removeEventListener('keydown',handleKey);world?.dispose(
         <p>{{chapters[0].role}} · Sophia-Antipolis</p>
         <p>{{chapters[0].story}}</p>
         <article class="exp">
-          <h2>Campus ID</h2><b>2014 — 2019 · Sophia-Antipolis</b>
+          <h2><img :src="logos['campus-id'][0]" class="company-logo" alt=""/>Campus ID</h2><b>2014 — 2019 · Sophia-Antipolis</b>
           <p>Formation en développement, du bachelor au master.</p>
         </article>
-        <article class="exp" v-for="ch in [...pages.slice(1,6),...clients,...pages.slice(6)]" :key="ch.id">
-          <h2>{{ch.parent?'norsys / ':''}}{{ch.short}}</h2><b>{{ch.date}} · {{ch.role}}</b>
-          <p>{{ch.story}}</p><em>{{ch.skills.join('  ·  ')}}</em>
+        <article class="exp" v-for="ch in experiences" :key="ch.id">
+          <h2><img v-for="url in logos[ch.id]" :key="url" class="company-logo" :src="url" alt=""/>{{ch.parent?'norsys / ':''}}{{ch.short}}</h2><b>{{ch.date}} · {{ch.role}}</b>
+          <p>{{ch.story}}</p>
+          <p v-for="project in ch.projects" :key="project">{{project}}</p>
+          <em>{{ch.skills.join('  ·  ')}}</em>
           <button class="line" @click="send('level-'+chapters.indexOf(ch))">Entrer dans la scène <ArrowRight/></button>
         </article>
         <button class="row" @click="state.panel='contact'">Liens et projets <ArrowRight/></button>

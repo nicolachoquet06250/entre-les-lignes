@@ -151,3 +151,12 @@ footer{top:auto;bottom:calc(3.2vh + env(safe-area-inset-bottom));display:grid;gr
 }
 @media(max-width:365px){.brand span{font-size:20px}.brand{gap:4px}.brand svg{width:24px}.paper:not(.back){width:36px;height:36px;min-height:36px}header{gap:3px}nav{gap:4px}}
 .reduced *{transition:none!important;animation:none!important}
+
+.company-logo{width:auto;height:auto;max-height:1.04em;max-width:1.8em;vertical-align:middle;margin-right:.32em;object-fit:contain}
+.row.divider{font:500 24px/1.1 var(--serif);background:#153f3d;color:#fff6db}
+.row.divider em,.row.divider small{color:#ffdc96;font:600 12px Inter,Arial}
+.row .marks{display:flex;width:56px;flex-shrink:0;align-items:center;justify-content:center;gap:3px}
+.marks .company-logo{margin:0;max-width:100%;max-height:34px}
+.marks .company-logo:not(:only-child){max-width:47%}
+.dots button{padding-inline:4px}
+.row.divider:hover,.row.divider[aria-current]{background:#246057}

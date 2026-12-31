@@ -1,14 +1,29 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {chapters,clients,pages,evaluate,portrait} from '../src/chapters.ts'
+import {chapters,missions,pages,levelAt,evaluate,portrait} from '../src/chapters.ts'
 import {pageOf,restoreProgress} from '../src/session.ts'
 
-test('Le parcours conserve les huit étapes et quatre contrats de la même agence',()=>{
-  assert.deepEqual(pages.map(c=>c.id),['atelier','santiane','ice','azuriel','doctissimo','norsys','daftlink','iris'])
-  assert.deepEqual(clients.map(c=>c.id),['orange','cnda','cpam','euclyde'])
-  for(const client of clients)assert.equal(pages[pageOf(chapters.indexOf(client))].id,'norsys')
-  assert.equal(pages[4].date,'2017 — 2019')
-  assert.equal(new Set(chapters.map(c=>c.id)).size,chapters.length)
+test('Les trois chapitres regroupent les expériences et les quatre clients et l’atelier IA de Norsys',()=>{
+  const openings=pages.filter(p=>p.entries)
+  assert.deepEqual(openings.map(p=>p.title),['Alternances','Norsys','Entreprendre et transmettre'])
+  assert.deepEqual(openings[0].entries.map(c=>c.title),['Santiane','ICE Computer','Azuriel / Ovadys','Doctissimo'])
+  assert.deepEqual(missions.map(c=>c.id),['orange','cnda','cpam','euclyde','ia'])
+  assert.deepEqual(openings[1].entries,missions)
+  assert.equal(pages[pageOf(11)+1].id,'ia')
+  assert.equal(pages[pageOf(11)+2].section,3)
+  assert.equal(pages[pageOf(5)+1].id,'orange')
+  assert.equal(pages[pageOf(4)].date,'2017 — 2019')
+  assert.equal(pages[0].id,'atelier')
+  assert.equal(pages.length,chapters.length+openings.length-1)
+  assert.equal(new Set(pages.map(c=>c.id)).size,pages.length)
+  for(const intro of openings){
+    const first=pages.indexOf(intro)+1
+    assert.deepEqual(pages.slice(first,first+intro.entries.length).map(p=>p.id),intro.entries.map(c=>c.id))
+  }
+  chapters.forEach((c,level)=>{
+    assert.equal(pages[pageOf(level)].id,c.id)
+    assert.equal(levelAt(pageOf(level)),level)
+  })
 })
 
 for(const c of chapters)test(c.id+' · tous les choix, indices, reprise et fin',()=>{

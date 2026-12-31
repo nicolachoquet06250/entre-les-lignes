@@ -1,6 +1,6 @@
 # Entre les lignes
 
-Portfolio en relief de Nicolas Choquet, développé avec Vue 3, TypeScript, Vite et Babylon.js. Huit doubles pages relient la présentation personnelle aux premières expériences, à l’agence de Sophia-Antipolis et à l’enseignement. Le sommaire ouvre également les quatre missions de l’agence.
+Portfolio en relief de Nicolas Choquet, développé avec Vue 3, TypeScript, Vite et Babylon.js. Après le prologue, trois chapitres structurent le livre. « Alternances » rassemble Santiane, ICE Computer, Azuriel / Ovadys et Doctissimo. « Norsys » présente mon rôle et mes quatre missions client, d’Orange à Euclyde, puis mes projets internes de développement IA. « Entreprendre et transmettre » réunit Daftlink et IRIS Nice. Chaque chapitre s’ouvre sur un sommaire cliquable. Les onglets mènent au prologue et aux trois ouvertures de chapitre.
 
 ## Ouvrir le livre
 
@@ -50,10 +50,11 @@ Dans une pièce, le stick gauche permet d’avancer dans la direction du regard,
 
 Les modèles Touch Plus (Quest 3) des profils WebXR sont intégrés au fichier autonome. Les autres modèles reconnus sont chargés à la demande depuis le dossier `profiles/` du site, fourni par WebXR Input Profiles. Publier tout le dossier `dist/` pour les inclure. Sur téléphone, en suivi des mains ou sans modèle disponible, seuls les rayons de visée restent actifs.
 
-Pour un test sur Quest, une adresse HTTP du réseau local ne suffit pas. Servir le contenu de `dist/` en HTTPS. Contrôler sur le casque la hauteur de la table, la visée des deux manettes, les quatre missions de l’agence, le retour au livre et la sortie de session. Le moteur cible WebGL 2 et le mode VR dépend du navigateur et du matériel.
+Pour un test sur Quest, une adresse HTTP du réseau local ne suffit pas. Servir le contenu de `dist/` en HTTPS. Contrôler sur le casque la hauteur de la table, la visée des deux manettes, les quatre missions client et l’atelier IA, le retour au livre et la sortie de session. Le moteur cible WebGL 2 et le mode VR dépend du navigateur et du matériel.
 
 ## Organisation
 
+- `src/logos.ts` charge les images locales de `src/logos/` pour le livre et le CV. Les sources sont indiquées dans `LOGOS.md`.
 - `src/chapters.ts` regroupe le parcours, les défis et les retours pédagogiques. Les exemples et les incidents sont fictifs. L’agence et ses quatre clients partagent un chapitre. Daftlink se déroule en parallèle. Aucune date de début n’est supposée pour IRIS.
 - `src/book.ts` pilote la reliure et la feuille courbe recto verso. Une animation Babylon.js est positionnée au geste avec `goToFrame`.
 - `src/art.ts` dessine les imprimés et le grain des matériaux sur des textures dynamiques.

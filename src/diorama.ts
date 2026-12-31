@@ -178,6 +178,12 @@ export function diorama(scene:Scene,index:number) {
   if(id==='euclyde'){
     for(const x of [-1,-.28,.44,1.154])server(m,x,.835)
     server(m,1.077,-.121)
+  } else if(id==='ia'){
+    desk(m,-.37,.46,1.87)
+    for(const x of [-.78,.04])monitor(m,x,.57,color)
+    chair(m,-.37,-.24,color)
+    server(m,1.08,.82)
+    person(m,.87,-.47,terracotta)
   } else if(isAgency || isClass) {
     if(isClass) {
       for(const x of [-.771,.618]){desk(m,x,.17,1.026);chair(m,x,-.423,terracotta)}

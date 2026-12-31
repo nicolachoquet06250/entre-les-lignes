@@ -12,6 +12,7 @@ export interface Chapter {
   date: string
   role: string
   story: string
+  projects?: string[]
   skills: string[]
   place: string
   color: string
@@ -85,9 +86,9 @@ export const chapters: Chapter[] = [
     result: 'Les réponses restent dans leur fil. Cette même énigme reviendra dans la salle de cours d’IRIS.'
   },
   {
-    id: 'norsys', title: 'norsys', short: 'norsys', date: 'Depuis 2019', role: 'Développeur full stack & lead tech',
-    story: 'À Sophia-Antipolis, je reproduis notre ancienne agence en VR pour tester un réaménagement. Plus tard, je relie la réservation de salles à un serveur MCP.',
-    skills: ['A-Frame', 'VR', 'MCP'], place: 'l’agence', color: '#aa493a', mission: 'Avant de déplacer les murs',
+    id: 'norsys', title: 'Norsys', short: 'Norsys', date: 'Depuis 2019', role: 'Ingénieur études et développement',
+    story: 'Chez Norsys, je suis passé du développement full stack au rôle de lead tech. Depuis avril 2026, je crée des outils d’IA pour mes collègues.',
+    skills: ['Full stack', 'Lead tech', 'IA'], place: 'l’agence', color: '#aa493a', mission: 'Avant de déplacer les murs',
     steps: [
       step('Depuis la dernière chaise, un moniteur masque le projecteur. Déplace-le sur la maquette.', ['Devant l’écran', 'Sur le côté', 'Au centre'], 1, 'Laisse libre l’axe entre le dernier siège et la projection.'),
       step('La projection est dégagée. La salle est occupée de 9 h à 11 h. Réserve une heure libre.', ['9 h 30', '10 h 30', '11 h'], 2, 'Le créneau doit commencer à la fin de la réservation précédente ou après.'),
@@ -160,11 +161,56 @@ export const chapters: Chapter[] = [
       step('La baie B attendue lundi est absente du journal. Comment le signaler ?', ['Alerte de collecte', 'Facturer zéro', 'Copier dimanche'], 0, 'Une absence de mesure mérite une vérification avant toute facturation.')
     ],
     result: 'Une seule mesure par baie et par période est conservée. Les lectures absentes restent signalées.'
+  },
+  {
+    id: 'ia', parent: 'norsys', title: 'Développement IA', short: 'Développement IA', date: 'Depuis avril 2026',
+    role: 'Développeur IA · Intercontrat à Biot',
+    story: 'À Biot, je développe des outils qui relient l’IA hébergée par Norsys aux logiciels que mes collègues utilisent au quotidien.',
+    projects: [
+      'À Biot, pendant mon intercontrat, j’automatise avec n8n la rédaction des notes de version et la revue du code à chaque mise à jour d’une demande de fusion.',
+      'J’ai créé une extension pour VS Code qui permet aux développeurs de consulter l’IA hébergée par Norsys directement dans leur éditeur.',
+      'J’ai développé deux serveurs MCP. L’un suit la consommation de tokens par utilisateur et par projet. L’autre permet de réserver une salle depuis un assistant IA, via l’application de réservation que j’avais développée.',
+      'Je contribue à une bibliothèque interne d’agents, de prompts et de compétences. Avec l’interface graphique que j’ai créée en Go, les collègues non techniques peuvent les importer dans leurs projets.'
+    ],
+    skills: ['n8n', 'VS Code', 'MCP', 'Go'], place: 'l’atelier IA', color: '#315b83', mission: 'De la revue à la publication',
+    steps: [
+      step('Une collègue modifie sa demande de fusion. Que doit lancer n8n pour vérifier le nouveau code ?', ['Une publication', 'Une revue de code', 'Une réservation'], 1, 'Le code doit être relu avant la fusion.'),
+      step('La revue signale un oubli. Où demander une correction à l’IA de Norsys sans quitter l’éditeur ?', ['Dans le calendrier', 'Dans les statistiques', 'Dans VS Code'], 2, 'L’extension de Norsys donne accès à son assistant dans l’éditeur.'),
+      step('La correction est validée et la version publiée. Que doit générer n8n pour informer les utilisateurs ?', ['Les notes de version', 'Un relevé de tokens', 'Une revue de code'], 0, 'Les utilisateurs veulent savoir ce qui change dans cette version.')
+    ],
+    result: 'Le code a été relu, puis corrigé dans VS Code. À la publication, n8n a rédigé les notes de version.'
   }
 ]
 
-export const pages = chapters.filter(c => !c.parent)
-export const clients = chapters.filter(c => c.parent)
+export const missions = chapters.filter(c => c.parent==='norsys')
+export const rooms = [chapters[5],...missions]
+export const roomLabel = (ch:Chapter)=>ch.id==='norsys'?'Agence':ch.id==='ia'?'Atelier IA':ch.title
+
+// Scene indices remain stable for the dioramas, challenges and saved progress.
+export type Spread = Pick<Chapter,'id'|'title'|'short'|'date'|'role'|'story'|'place'|'color'> & {
+  section:number
+  level:number
+  entries?:Chapter[]
+}
+export const pages:Spread[]=[{...chapters[0],section:0,level:0}]
+function section(title:string,date:string,story:string,color:string,entries:Chapter[],employer?:Chapter){
+  const section=pages[pages.length-1].section+1
+  const level=chapters.indexOf(employer??entries[0])
+  pages.push({id:employer?.id??'section-'+section,section,level,title,short:title,date,story,color,
+    role:'Chapitre '+String(section).padStart(2,'0'),place:'',entries})
+  for(const chapter of entries)pages.push({...chapter,level:chapters.indexOf(chapter),section})
+}
+section('Alternances','2014 — 2019',
+  'De mon premier intranet à la migration d’un forum, cinq années entre les cours à Campus ID et quatre équipes de développement.',
+  '#245767',chapters.slice(1,5))
+const agency=chapters[5]
+section(agency.title,agency.date,agency.story,'#20594f',missions,agency)
+section('Entreprendre et transmettre','Création et pédagogie',
+  'En parallèle de mes missions, je cofonde Daftlink et j’accompagne des étudiants en BTS à Nice.',
+  '#743e39',chapters.slice(6,8))
+
+export const experiences=pages.filter(p=>p.section&&p.id===chapters[p.level].id).map(p=>chapters[p.level])
+export const levelAt=(index:number)=>pages[index]?.level??0
 export const portrait = [
   ['J’observe les étoiles au télescope.', 'Je chante dès que j’en ai l’occasion.', 'Le cinéma et les mangas nourrissent mon imagination.'],
   ['Dans Voxicraft, je construis des mondes en WebXR.', 'Avec ArduinoBlock Studio, je rends la programmation électronique visuelle.', 'Mon portfolio est aussi mon terrain d’expérimentation en 3D.'],
@@ -177,3 +223,6 @@ export function evaluate(c: Chapter, picks: number[], answer: number) {
   if (stage.correct !== -1 && answer !== stage.correct) return { picks, message: stage.hint }
   return { picks: [...picks, answer], message: '' }
 }
+
+// Vertical centre of each link in the 1024 × 1280 page texture.
+export const chapterRow=(i:number,count:number)=>count===5?515+i*151:810+(i-(count-1)/2)*Math.min(222,820/count)

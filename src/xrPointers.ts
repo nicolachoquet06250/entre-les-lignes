@@ -6,6 +6,11 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js'
 import type { Scene } from '@babylonjs/core/scene.js'
 import type { WebXRSessionManager } from '@babylonjs/core/XR/webXRSessionManager.js'
 
+export function pickAction(pick:import('@babylonjs/core/Collisions/pickingInfo.js').PickingInfo|null|undefined){
+  const metadata=pick?.pickedMesh?.metadata
+  return metadata?.link?.(pick?.getTextureCoordinates()?.y)??metadata
+}
+
 function pointer(scene:Scene){
   const beam=CreateCylinder('Rayon VR',{height:1,diameter:.003,tessellation:8},scene)
   const dot=CreateSphere('Cible VR',{diameter:.014,segments:6},scene)
@@ -48,7 +53,7 @@ export function connectPointers(scene:Scene,manager:WebXRSessionManager,send:(ac
       !!mesh.metadata?.action && !(inside() && mesh.metadata.action==='enter'))
   }
   function select(event:XRInputSourceEvent){
-    const action=aim(event.frame,event.inputSource)?.pickedMesh?.metadata?.action
+    const action=pickAction(aim(event.frame,event.inputSource))?.action
     if(action)send(action)
   }
   let session:XRSession|undefined

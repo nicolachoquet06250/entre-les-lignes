@@ -3,7 +3,8 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import type { Scene } from '@babylonjs/core/scene'
 import logoUrl from './nicovers06.png'
-import type { Chapter } from './chapters'
+import { chapterRow, chapters, type Spread } from './chapters'
+import { drawLogos } from './logos'
 
 export type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number) => void
 export const ink = '#123b3e'
@@ -155,7 +156,55 @@ export const cover: Paint = (c,w,h) => {
   c.fillText('P O R T F O L I O    E N    R E L I E F',w/2,1180)
 }
 
-export function leaf(chapter: Chapter, index: number, left: boolean): Paint {
+function opening(c:CanvasRenderingContext2D,page:Spread,index:number,left:boolean){
+  const entries=page.entries!
+  const foil='#ffdc96'
+  if(left){
+    c.fillStyle=page.color
+    c.fillRect(0,0,1024,1280)
+    c.strokeStyle=foil
+    c.lineWidth=3
+    c.strokeRect(56,58,900,1164)
+    c.fillStyle=foil
+    c.textAlign='center'
+    c.font=sans(34)
+    c.fillText('C H A P I T R E    0'+page.section,506,185)
+    ornament(c,506,276,39,foil)
+    c.font=serif(154,true)
+    const lines=page.title.split(' et ')
+    c.fillText(lines[0],506,lines.length>1?456:520,802)
+    if(lines.length>1)c.fillText('et '+lines[1],506,586,802)
+    c.fillStyle=paper
+    c.font=sans(37)
+    c.fillText(page.date,506,710)
+    coastline(c,966,foil)
+    return
+  }
+  c.fillStyle=page.color
+  c.font=serif(73,true)
+  if(page.id==='norsys'){
+    drawLogos(c,page.id,118,121,148)
+    c.fillText('Mes missions',405,146)
+  }else c.fillText('Dans ce chapitre',118,146)
+  c.font=page.id==='norsys'?'400 35px Inter, Arial':'400 38px Inter, Arial'
+  c.fillStyle=ink
+  wrap(c,page.story,118,232,795,50)
+  entries.forEach((entry,i)=>{
+    const y=chapterRow(i,entries.length)
+    stroke(c,[[118,y-72],[916,y-72]],'#c3995b',2)
+    drawLogos(c,entry.id,118,y,92)
+    c.fillStyle=ink
+    c.font=serif(68)
+    c.fillText(entry.title,302,y+2,500)
+    c.font=sans(30)
+    c.fillStyle=page.color
+    c.fillText(entry.date,304,y+52)
+    c.fillStyle=gold
+    c.fillText('p. '+((index+i+1)*2+1),837,y+8)
+  })
+}
+
+export function leaf(chapter: Spread, index: number, left: boolean): Paint {
   return (c,w,h) => {
     const rng = random(823)
     const gradient=c.createLinearGradient(0,0,0,h)
@@ -177,8 +226,37 @@ export function leaf(chapter: Chapter, index: number, left: boolean): Paint {
     c.fillRect(0,0,w,h)
     c.fillStyle=gold
     c.font=sans(27)
-    const no = String(index<8?index:5).padStart(2,'0') + (index>=8?'.'+(index-7):'')
-    if(left) {
+    const no = String(chapter.section).padStart(2,'0')
+    const scene=chapters[chapter.level]
+    if(chapter.entries){
+      opening(c,chapter,index,left)
+      if(left)return
+    }
+    else if(left && chapter.id==='ia'){
+      c.fillText('C H A P I T R E    '+no+'    /    N O R S Y S',110,126)
+      c.fillStyle=chapter.color
+      c.font=serif(94)
+      c.fillText(chapter.title,drawLogos(c,chapter.id,106,223,105),253,610)
+      c.font=sans(33)
+      c.fillText(chapter.date+' · Intercontrat à Biot',110,340,800)
+      const topics=[
+        ['n8n','J’automatise les revues de code et la rédaction des notes de version.'],
+        ['VS Code','Mon extension relie l’éditeur à l’IA hébergée par Norsys.'],
+        ['Serveurs MCP','Mes serveurs suivent les tokens par projet et par personne et permettent de réserver une salle via l’IA.'],
+        ['Bibliothèque interne','Mon outil en Go importe des agents, des prompts et des compétences dans un projet.']
+      ]
+      let y=375
+      for(const [title,description] of topics){
+        stroke(c,[[110,y],[905,y]],'#c3995b',2)
+        c.fillStyle=chapter.color
+        c.font=serif(53,true)
+        c.fillText(title,110,y+51)
+        c.fillStyle=ink
+        c.font='400 36px Inter, Arial'
+        y=wrap(c,description,110,y+96,805,41)+4
+      }
+    }
+    else if(left) {
       ornament(c,122,135,27,gold)
       c.fillText(index ? 'C H A P I T R E    '+no : 'P R O L O G U E',172,145)
       stroke(c,[[550,135],[890,135]],'#c3995b',2)
@@ -191,7 +269,8 @@ export function leaf(chapter: Chapter, index: number, left: boolean): Paint {
       } else {
         c.fillStyle=chapter.color
         c.font=serif(138)
-        c.fillText(chapter.title,94,371,818)
+        const x=drawLogos(c,chapter.id,104,326,136)
+        c.fillText(chapter.title,x,371,910-x)
         c.font=serif(63,true)
         c.fillStyle=ink
         c.fillText(chapter.date,110,488,810)
@@ -208,13 +287,19 @@ export function leaf(chapter: Chapter, index: number, left: boolean): Paint {
       } else {
         c.font=sans(32)
         c.fillStyle=chapter.color
-        c.fillText(chapter.skills.join('  /  '),110,1180,800)
+        c.fillText(scene.skills.join('  /  '),110,1180,800)
       }
     } else {
       c.textAlign='center'
       c.font=sans(28)
       c.fillStyle='#847457'
-      c.fillText(index ? chapter.short.toUpperCase() : 'S O P H I A - A N T I P O L I S',w/2,106,800)
+      if(index){
+        const label=chapter.short.toUpperCase()
+        const x=(w-Math.min(675,c.measureText(label).width)-94)/2
+        c.textAlign='left'
+        c.fillText(label,drawLogos(c,chapter.id,x,94,55),106,675)
+        c.textAlign='center'
+      }else c.fillText('S O P H I A - A N T I P O L I S',w/2,106,800)
       c.strokeStyle='#c6a674'
       c.lineWidth=2
       c.strokeRect(75,172,w-150,h-432)
@@ -227,7 +312,7 @@ export function leaf(chapter: Chapter, index: number, left: boolean): Paint {
       ornament(c,884,1140,20,gold)
       c.fillStyle=ink
       c.font=serif(63,true)
-      c.fillText(index ? chapter.mission : 'Mon atelier',w/2,1160,685)
+      c.fillText(index ? scene.mission : 'Mon atelier',w/2,1160,685)
     }
     c.textAlign='center'
     c.font=serif(33)
